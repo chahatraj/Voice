@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# Fast Sidenote-friendly slide rebuild (~3-5s on layout/text edits, ~10s when plots refresh).
-# Portable across users (Anjishnu, Chahat, Hasini) with zero hard-coded user paths.
+# Fast Sidenote-friendly slide rebuild (~5-10s). Portable across Hopper users and local machines.
 set -euo pipefail
 
 SLIDES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SLIDES_DIR}/.." && pwd)"
+
+if command -v module >/dev/null 2>&1; then
+    module load gnu12/12.3.0 >/dev/null 2>&1 || true
+    module load python/3.12.1-33 >/dev/null 2>&1 || true
+fi
+
 PY="${REPO_ROOT}/venv/bin/python"
 if [[ ! -x "${PY}" ]]; then
     PY="$(command -v python3)"
@@ -23,7 +28,6 @@ export MPLCONFIGDIR="/var/tmp/${USER}-voice-mpl"
 export PYTHONPATH="${REPO_ROOT}/src${PYTHONPATH:+:${PYTHONPATH}}"
 mkdir -p "${MPLCONFIGDIR}"
 
-# Node-local lock file (safe on Hopper NFSv4; prevents colliding Sidenote saves).
 LOCK_FILE="/var/tmp/${USER}-voice-slides.lock"
 exec 9>"${LOCK_FILE}"
 flock -w 30 9
