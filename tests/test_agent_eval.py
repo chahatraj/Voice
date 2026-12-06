@@ -1,4 +1,4 @@
-"""Tests for the 24-task counterfactual browser/voice-agent deterministic evaluator."""
+"""Tests for the 32-task multi-domain counterfactual voice-agent evaluator."""
 
 from __future__ import annotations
 
@@ -6,11 +6,16 @@ from voice.analysis import evaluate_agent_transcript
 from voice.data import build_agent_task_suite
 
 
-def test_all_24_tasks_succeed_on_clean_reference_transcripts() -> None:
+def test_all_32_tasks_succeed_on_clean_reference_transcripts() -> None:
     tasks = build_agent_task_suite()
-    assert len(tasks) == 24
-    categories = {t.stress_category for t in tasks}
-    assert categories == {"control", "coda_cluster", "dental_fricative", "minimal_pair"}
+    assert len(tasks) == 32
+    assert {t.domain for t in tasks} == {"clinical", "legal", "finance", "daily"}
+    assert {t.stress_category for t in tasks} == {
+        "control",
+        "coda_cluster",
+        "dental_fricative",
+        "minimal_pair",
+    }
 
     for task in tasks:
         outcome = evaluate_agent_transcript(
@@ -28,13 +33,13 @@ def test_all_24_tasks_succeed_on_clean_reference_transcripts() -> None:
         assert outcome.failure_mode == "none"
 
 
-def test_single_phoneme_corruption_breaks_slot_and_records_token() -> None:
+def test_single_phoneme_corruption_breaks_clinical_and_legal_slots() -> None:
     tasks = {t.task_id: t for t in build_agent_task_suite()}
 
-    # Minimal pair: sixteen -> sixty
+    # Clinical minimal pair: sixteen -> sixty mg
     out1 = evaluate_agent_transcript(
-        task=tasks["mp_number_sixteen"],
-        transcript="Transfer sixty dollars to savings",
+        task=tasks["clin_mp_dose_sixteen"],
+        transcript="Prescribe sixty milligrams for daily blood pressure",
         speaker_id="khmer_1",
         l1_language="Khmer",
         is_native=False,
@@ -45,10 +50,10 @@ def test_single_phoneme_corruption_breaks_slot_and_records_token() -> None:
     assert out1.failure_mode == "slot_corrupted"
     assert "sixteen" in out1.corrupted_critical_tokens
 
-    # Coda cluster: drafts/logs -> draft/log
+    # Legal coda cluster: drafts/logs -> draft/log
     out2 = evaluate_agent_transcript(
-        task=tasks["coda_browser_tasks_tab"],
-        transcript="Open the draft folder and export sick log",
+        task=tasks["legal_coda_drafts"],
+        transcript="Seal sick witness draft and export court log",
         speaker_id="thai_1",
         l1_language="Thai",
         is_native=False,
@@ -56,4 +61,4 @@ def test_single_phoneme_corruption_breaks_slot_and_records_token() -> None:
     )
     assert not out2.task_success
     assert out2.failure_mode == "slot_corrupted"
-    assert set(out2.corrupted_critical_tokens) >= {"drafts", "six", "logs"}
+    assert set(out2.corrupted_critical_tokens) >= {"six", "drafts", "logs"}

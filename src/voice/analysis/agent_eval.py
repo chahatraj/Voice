@@ -1,13 +1,11 @@
-"""Deterministic downstream browser/voice-agent parser and cascade evaluator.
+"""Deterministic multi-domain voice-agent parser and cascade evaluator.
 
-Avoids subjective LLM-as-a-judge variance by mapping ASR transcripts to structured
-ToolCall objects using an explicit, inspectable grammar/slot parser (while keeping
-the interface open to plug in a local LLM tool-caller for direct comparison).
+Covers all 32 tasks across clinical, legal, finance, and daily-life domains without
+subjective LLM-as-a-judge variance.
 """
 
 from __future__ import annotations
 
-import re
 from typing import Callable, Sequence
 
 from voice.analysis.wer import normalize_text, score_transcript
@@ -50,128 +48,131 @@ def _extract_int(tokens: Sequence[str], default: int | None = None) -> int | Non
 
 
 def deterministic_tool_parser(transcript: str) -> ToolCall | None:
-    """Parses a normalized spoken voice-agent command into a structured ToolCall.
-
-    Faithfully reflects real voice-agent slot sensitivity: if ASR corrupts a critical
-    phoneme (e.g. 'sixteen' -> 'sixty', 'tasks' -> 'tax', 'three' -> 'tree', 'drafts'
-    -> 'draft', 'bags' -> 'back'), the extracted argument or tool changes deterministically.
-    """
+    """Parses a normalized multi-domain spoken command into a structured ToolCall."""
     norm = normalize_text(transcript, normalize_numerals=True)
     tokens = norm.split()
     tok_set = set(tokens)
     if not tokens:
         return None
 
-    # 1. Browser open tab
-    if "open" in tok_set and "tab" in tok_set:
-        site = "gmail" if "gmail" in tok_set else (tokens[1] if len(tokens) > 1 else "")
-        return ToolCall("browser_open_tab", {"site": site})
-
-    # 2. Browser search
-    if "search" in tok_set:
-        engine = "google" if "google" in tok_set else "unknown"
-        m = re.search(r"for (.+)$", norm)
-        query = m.group(1).strip() if m else ""
-        return ToolCall("browser_search", {"engine": engine, "query": query})
-
-    # 3. Alarm
-    if "alarm" in tok_set:
-        hour = _extract_int(tokens)
-        period = (
-            "am"
-            if "morning" in tok_set
-            else ("pm" if "evening" in tok_set else "unknown")
+    # --- CLINICAL ---
+    if "chart" in tok_set:
+        pat = (
+            "maria gomez"
+            if ("maria" in tok_set and "gomez" in tok_set)
+            else "corrupted"
         )
-        return ToolCall("set_alarm", {"hour": hour, "period": period})
-
-    # 4. Schedule meeting
-    if "schedule" in tok_set and "meeting" in tok_set:
-        days = (
-            "monday",
-            "tuesday",
-            "wednesday",
-            "thursday",
-            "friday",
-            "saturday",
-            "sunday",
+        return ToolCall("open_chart", {"patient": pat})
+    if "visit" in tok_set:
+        day = "monday" if "monday" in tok_set else "unknown"
+        return ToolCall("book_visit", {"day": day, "hour": _extract_int(tokens)})
+    if "scans" in tok_set or "chest" in tok_set:
+        exam = (
+            "chest scans"
+            if ("chest" in tok_set and "scans" in tok_set)
+            else "corrupted"
         )
-        day = next((d for d in days if d in tok_set), "unknown")
-        hour = _extract_int(tokens)
+        chk = "scripts" if "scripts" in tok_set else "unknown"
         return ToolCall(
-            "create_event", {"title": "team meeting", "day": day, "hour": hour}
+            "order_diagnostics",
+            {"count": _extract_int(tokens), "exam": exam, "check": chk},
         )
+    if "dispense" in tok_set:
+        form = "tablets" if "tablets" in tok_set else "corrupted"
+        alert = (
+            "pulse drops"
+            if ("pulse" in tok_set and "drops" in tok_set)
+            else "corrupted"
+        )
+        return ToolCall(
+            "dispense_med", {"qty": _extract_int(tokens), "form": form, "alert": alert}
+        )
+    if "allergy" in tok_set:
+        prio = 3 if "third" in tok_set else _extract_int(tokens)
+        area = (
+            "throat health"
+            if ("throat" in tok_set and "health" in tok_set)
+            else "corrupted"
+        )
+        return ToolCall("update_allergy", {"priority": prio, "area": area})
+    if "refill" in tok_set:
+        day = "thursday" if "thursday" in tok_set else "unknown"
+        plan = "therapy" if "therapy" in tok_set else "unknown"
+        return ToolCall(
+            "refill_rx", {"qty": _extract_int(tokens), "day": day, "plan": plan}
+        )
+    if "prescribe" in tok_set:
+        ind = (
+            "blood pressure"
+            if ("blood" in tok_set and "pressure" in tok_set)
+            else "corrupted"
+        )
+        dose = _extract_int(tokens) if "milligrams" in tok_set else None
+        return ToolCall("prescribe_dose", {"dose_mg": dose, "indication": ind})
+    if "oxygen" in tok_set:
+        liters = _extract_int(tokens) if "liters" in tok_set else None
+        return ToolCall("set_oxygen", {"liters": liters})
 
-    # 5. Sort product list
+    # --- LEGAL ---
+    if "case" in tok_set and "file" in tok_set:
+        return ToolCall("open_case", {"case_number": _extract_int(tokens)})
+    if "hearing" in tok_set:
+        day = "monday" if "monday" in tok_set else "unknown"
+        return ToolCall("set_hearing", {"day": day, "hour": _extract_int(tokens)})
+    if "seal" in tok_set:
+        doc = "drafts" if "drafts" in tok_set else "corrupted"
+        exp = "logs" if "logs" in tok_set else "corrupted"
+        return ToolCall(
+            "seal_records", {"count": _extract_int(tokens), "doc": doc, "export": exp}
+        )
+    if "briefs" in tok_set or ("archive" in tok_set and "signed" in tok_set):
+        doc = "briefs" if "briefs" in tok_set else "corrupted"
+        ver = "facts" if "facts" in tok_set else "corrupted"
+        return ToolCall("archive_legal", {"doc": doc, "verify": ver})
+    if "clause" in tok_set:
+        day = "thursday" if "thursday" in tok_set else "unknown"
+        kind = "oath" if "oath" in tok_set else "unknown"
+        return ToolCall(
+            "flag_clause", {"clause": _extract_int(tokens), "day": day, "kind": kind}
+        )
+    if "notices" in tok_set or ("party" in tok_set and "court" in tok_set):
+        scope = "both" if "both" in tok_set else "unknown"
+        party = "third" if "third" in tok_set else "unknown"
+        venue = "north" if "north" in tok_set else "unknown"
+        return ToolCall(
+            "dispatch_notice", {"scope": scope, "party": party, "venue": venue}
+        )
+    if "extension" in tok_set:
+        return ToolCall("grant_extension", {"days": _extract_int(tokens)})
+    if "compliance" in tok_set:
+        sec = (
+            "tax"
+            if "tax" in tok_set
+            else ("tasks" if "tasks" in tok_set else "unknown")
+        )
+        idx = 6 if "sixth" in tok_set else _extract_int(tokens)
+        return ToolCall("open_compliance", {"section": sec, "audit_index": idx})
+
+    # --- FINANCE ---
     if "sort" in tok_set:
         field = "price" if "price" in tok_set else "unknown"
         order = (
             "asc" if "low" in tok_set else ("desc" if "high" in tok_set else "unknown")
         )
         return ToolCall("apply_sort", {"field": field, "order": order})
-
-    # 6. Mute audio
-    if "mute" in tok_set and "volume" in tok_set:
-        return ToolCall("set_volume", {"muted": True})
-
-    # 7. Export files (coda cluster: drafts, six, logs)
-    if "export" in tok_set:
-        folder = (
-            "drafts"
-            if "drafts" in tok_set
-            else ("draft" if "draft" in tok_set else "unknown")
-        )
-        count = _extract_int(tokens)
-        item_type = (
-            "logs" if "logs" in tok_set else ("log" if "log" in tok_set else "unknown")
-        )
-        return ToolCall(
-            "export_files", {"folder": folder, "count": count, "item_type": item_type}
-        )
-
-    # 8. Add to cart (coda cluster: six, red bags, five, spoons)
+    if "balance" in tok_set:
+        acct = "checking" if "checking" in tok_set else "unknown"
+        mon = "april" if "april" in tok_set else "unknown"
+        return ToolCall("get_balance", {"account": acct, "month": mon})
     if "add" in tok_set and "cart" in tok_set:
         nums = [_WORD_TO_INT[t] for t in tokens if t in _WORD_TO_INT]
         q1 = nums[0] if len(nums) > 0 else None
         q2 = nums[1] if len(nums) > 1 else None
-        item1 = "red bags" if ("red" in tok_set and "bags" in tok_set) else "corrupted"
-        item2 = "spoons" if "spoons" in tok_set else "corrupted"
+        i1 = "red bags" if ("red" in tok_set and "bags" in tok_set) else "corrupted"
+        i2 = "spoons" if "spoons" in tok_set else "corrupted"
         return ToolCall(
-            "add_to_cart",
-            {"items": [{"item": item1, "qty": q1}, {"item": item2, "qty": q2}]},
+            "add_to_cart", {"items": [{"item": i1, "qty": q1}, {"item": i2, "qty": q2}]}
         )
-
-    # 9. Filter flights
-    if "filter" in tok_set:
-        nonstop = "nonstop" in tok_set
-        cat = (
-            "flights"
-            if "flights" in tok_set
-            else ("flight" if "flight" in tok_set else "unknown")
-        )
-        return ToolCall("filter_results", {"nonstop": nonstop, "category": cat})
-
-    # 10. Run pipeline (tests, scripts)
-    if "run" in tok_set and "archive" in tok_set:
-        action = "tests" if "tests" in tok_set else "unknown"
-        archive_target = "scripts" if "scripts" in tok_set else "unknown"
-        return ToolCall(
-            "run_pipeline", {"action": action, "archive_target": archive_target}
-        )
-
-    # 11. Create order (slabs of cheese, kids)
-    if "order" in tok_set:
-        qty = _extract_int(tokens)
-        item = (
-            "slabs of cheese"
-            if ("slabs" in tok_set and "cheese" in tok_set)
-            else "corrupted"
-        )
-        recipient = "kids" if "kids" in tok_set else "unknown"
-        return ToolCall(
-            "create_order", {"qty": qty, "item": item, "recipient": recipient}
-        )
-
-    # 12. Download receipts (receipts, ask)
     if "download" in tok_set:
         month = "march" if "march" in tok_set else "unknown"
         doc_type = "receipts" if "receipts" in tok_set else "unknown"
@@ -179,64 +180,63 @@ def deterministic_tool_parser(transcript: str) -> ToolCall | None:
         return ToolCall(
             "download_docs", {"month": month, "doc_type": doc_type, "notify": notify}
         )
-
-    # 13. Book room (third, thursday, three)
-    if "book" in tok_set and "room" in tok_set:
-        room_index = 3 if "third" in tok_set else _extract_int(tokens[:4])
-        day = "thursday" if "thursday" in tok_set else "unknown"
-        hour = _extract_int(tokens[-2:])
-        return ToolCall(
-            "book_room", {"room_index": room_index, "day": day, "hour": hour}
-        )
-
-    # 14. Update setting (theme, health)
-    if "switch" in tok_set:
-        setting = "theme" if "theme" in tok_set else "unknown"
-        val = (
-            "dark health"
-            if ("dark" in tok_set and "health" in tok_set)
-            else "corrupted"
-        )
-        return ToolCall("update_setting", {"setting": setting, "value": val})
-
-    # 15. Select inventory (three, thick, north)
     if "select" in tok_set and "warehouse" in tok_set:
-        qty = _extract_int(tokens)
         style = "thick" if "thick" in tok_set else "unknown"
         wh = "north" if "north" in tok_set else "unknown"
         return ToolCall(
-            "select_inventory", {"qty": qty, "style": style, "warehouse": wh}
+            "select_inventory",
+            {"qty": _extract_int(tokens), "style": style, "warehouse": wh},
         )
-
-    # 16. Reply message (brother, third, thread)
-    if "reply" in tok_set:
-        recipient = "brother" if "brother" in tok_set else "unknown"
-        thread_index = 3 if ("third" in tok_set and "thread" in tok_set) else None
+    if "wire" in tok_set:
+        wi = 3 if "third" in tok_set else _extract_int(tokens)
+        rec = "brother" if "brother" in tok_set else "unknown"
+        day = "thursday" if "thursday" in tok_set else "unknown"
         return ToolCall(
-            "reply_message", {"recipient": recipient, "thread_index": thread_index}
+            "approve_wire", {"wire_index": wi, "recipient": rec, "day": day}
         )
-
-    # 17. Reschedule event (math, thirteenth)
-    if "move" in tok_set and "review" in tok_set:
-        title = "math review" if "math" in tok_set else "corrupted"
-        day_of_month = 13 if "thirteenth" in tok_set else _extract_int(tokens)
+    if "transfer" in tok_set:
+        acct = "savings" if "savings" in tok_set else "unknown"
         return ToolCall(
-            "reschedule_event", {"title": title, "day_of_month": day_of_month}
+            "transfer_funds", {"amount": _extract_int(tokens), "account": acct}
         )
+    if "send" in tok_set and "entrance" in tok_set:
+        pkg = (
+            "thick pack" if ("thick" in tok_set and "pack" in tok_set) else "corrupted"
+        )
+        drop = "back" if "back" in tok_set else "unknown"
+        return ToolCall("route_delivery", {"package": pkg, "drop_point": drop})
 
-    # 18. Copy files (both, auth, path)
+    # --- DAILY / BROWSER ---
+    if "open" in tok_set and "tab" in tok_set:
+        site = "gmail" if "gmail" in tok_set else (tokens[1] if len(tokens) > 1 else "")
+        return ToolCall("browser_open_tab", {"site": site})
+    if "alarm" in tok_set:
+        period = (
+            "am"
+            if "morning" in tok_set
+            else ("pm" if "evening" in tok_set else "unknown")
+        )
+        return ToolCall("set_alarm", {"hour": _extract_int(tokens), "period": period})
+    if "filter" in tok_set:
+        cat = "flights" if "flights" in tok_set else "unknown"
+        return ToolCall(
+            "filter_results", {"nonstop": "nonstop" in tok_set, "category": cat}
+        )
+    if "run" in tok_set and "archive" in tok_set:
+        action = "tests" if "tests" in tok_set else "unknown"
+        target = "scripts" if "scripts" in tok_set else "unknown"
+        return ToolCall("run_pipeline", {"action": action, "archive_target": target})
+    if "book" in tok_set and "room" in tok_set:
+        ri = 3 if "third" in tok_set else _extract_int(tokens[:4])
+        day = "thursday" if "thursday" in tok_set else "unknown"
+        return ToolCall(
+            "book_room",
+            {"room_index": ri, "day": day, "hour": _extract_int(tokens[-2:])},
+        )
     if "copy" in tok_set and "files" in tok_set:
         scope = "both" if "both" in tok_set else "unknown"
         dest = "auth path" if ("auth" in tok_set and "path" in tok_set) else "corrupted"
         return ToolCall("copy_files", {"scope": scope, "destination": dest})
-
-    # 19. Transfer funds (sixteen, savings)
-    if "transfer" in tok_set:
-        amount = _extract_int(tokens)
-        account = "savings" if "savings" in tok_set else "unknown"
-        return ToolCall("transfer_funds", {"amount": amount, "account": account})
-
-    # 20. Edit spreadsheet (budget sheet, three)
     if "open" in tok_set and (
         "sheet" in tok_set or "seat" in tok_set or "column" in tok_set
     ):
@@ -245,36 +245,17 @@ def deterministic_tool_parser(transcript: str) -> ToolCall | None:
             if ("budget" in tok_set and "sheet" in tok_set)
             else "corrupted"
         )
-        lock_col = _extract_int(tokens)
-        return ToolCall("edit_spreadsheet", {"doc": doc, "lock_col": lock_col})
-
-    # 21. Set timer (fifteen)
-    if "timer" in tok_set:
-        return ToolCall("set_timer", {"minutes": _extract_int(tokens)})
-
-    # 22. Open dashboard (tasks vs tax, this)
+        return ToolCall(
+            "edit_spreadsheet", {"doc": doc, "lock_col": _extract_int(tokens)}
+        )
     if "dashboard" in tok_set:
-        section = (
+        sec = (
             "tasks"
             if "tasks" in tok_set
             else ("tax" if "tax" in tok_set else "unknown")
         )
-        window = "week" if ("this" in tok_set and "week" in tok_set) else "unknown"
-        return ToolCall("open_dashboard", {"section": section, "window": window})
-
-    # 23. Route delivery (thick pack, back)
-    if "send" in tok_set and "entrance" in tok_set:
-        pkg = (
-            "thick pack" if ("thick" in tok_set and "pack" in tok_set) else "corrupted"
-        )
-        drop = "back" if "back" in tok_set else "unknown"
-        return ToolCall("route_delivery", {"package": pkg, "drop_point": drop})
-
-    # 24. Contact support (ask, sixth)
-    if "support" in tok_set or "reset" in tok_set:
-        action = "reset" if ("ask" in tok_set and "reset" in tok_set) else "corrupted"
-        key_index = 6 if "sixth" in tok_set else _extract_int(tokens)
-        return ToolCall("contact_support", {"action": action, "key_index": key_index})
+        win = "week" if ("this" in tok_set and "week" in tok_set) else "unknown"
+        return ToolCall("open_dashboard", {"section": sec, "window": win})
 
     return None
 
@@ -316,12 +297,7 @@ def evaluate_agent_transcript(
     tool_exact = pred.tool_name == task.expected_call.tool_name
     args_exact = pred.arguments == task.expected_call.arguments
     success = tool_exact and args_exact
-    if success:
-        mode = "none"
-    elif not tool_exact:
-        mode = "wrong_tool"
-    else:
-        mode = "slot_corrupted"
+    mode = "none" if success else ("wrong_tool" if not tool_exact else "slot_corrupted")
 
     return AgentOutcome(
         task_id=task.task_id,

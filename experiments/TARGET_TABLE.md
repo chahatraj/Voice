@@ -19,11 +19,13 @@
 | F5-TTS APCG Calibrated ($\alpha = \alpha^*$) | `parakeet-tdt-0.6b-v3` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
 | F5-TTS APCG Calibrated ($\alpha = \alpha^*$) | `canary-qwen-2.5b` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
 
-## Track B: Counterfactual Spoken Voice-Agent Cascade (24 Tasks × L1 Cohort)
+## Track B: Counterfactual Spoken Voice-Agent Cascade (32 Tasks = 4 Domains × 8 × L1 Cohort)
+
+Domains: **Clinical** (8, motivated by Kumar et al., 2025), **Legal** (8), **Financial** (8), and **Daily Life / Browser** (8).
 
 | Stress Category | ASR $\Delta$WER (Non-Native vs. Native, pp) | Agent $\Delta$TaskFail (pp) | Error Amplification Ratio (EAR) | Primary Failure Mode |
 | --- | --- | --- | --- | --- |
-| Control Commands (6 tasks) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
-| Coda Consonant Clusters (6 tasks) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
-| Dental Fricatives `/θ, ð/` (6 tasks) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
-| Acoustic Minimal Pairs (6 tasks) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
+| Control Commands (8 tasks) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
+| Coda Consonant Clusters (8 tasks) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
+| Dental Fricatives `/θ, ð/` (8 tasks) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
+| Acoustic Minimal Pairs (8 tasks) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
