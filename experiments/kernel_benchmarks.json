@@ -1,0 +1,49 @@
+{
+  "device": "cuda",
+  "gpu_name": "NVIDIA A100-SXM4-80GB MIG 1g.10gb",
+  "has_triton": true,
+  "kernels": {
+    "rms_normalize_and_limit": {
+      "shape": [
+        32,
+        160000
+      ],
+      "pytorch_ms": 1.0671,
+      "triton_ms": 0.2938,
+      "speedup": 3.63,
+      "max_abs_diff": 1.7881393432617188e-07
+    },
+    "power_to_log_mel": {
+      "shape": [
+        32,
+        201,
+        1000
+      ],
+      "pytorch_ms": 0.9377,
+      "triton_ms": 0.8912,
+      "speedup": 1.05,
+      "max_abs_diff": 0.0
+    },
+    "apcg_velocity_euler_step": {
+      "shape": [
+        16,
+        1024,
+        100
+      ],
+      "pytorch_ms": 0.6391,
+      "triton_ms": 0.145,
+      "speedup": 4.41,
+      "max_abs_diff": 4.76837158203125e-07
+    },
+    "batched_cosine_similarity": {
+      "shape": [
+        512,
+        192
+      ],
+      "pytorch_ms": 0.1304,
+      "triton_ms": 0.2133,
+      "speedup": 0.61,
+      "max_abs_diff": 2.2351741790771484e-07
+    }
+  }
+}

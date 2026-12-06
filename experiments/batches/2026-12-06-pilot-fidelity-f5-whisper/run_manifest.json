@@ -1,0 +1,21 @@
+{
+  "run_id": "20261206T232553Z_pilot_fidelity_ccb006_s42",
+  "timestamp_utc": "2026-12-06T23:25:53.168360+00:00",
+  "batch": "2026-12-06-pilot-fidelity-f5-whisper",
+  "recipe": "pilot_fidelity",
+  "config_hash": "ccb0060da207",
+  "git_commit": "uncommitted",
+  "git_dirty": true,
+  "seed": 42,
+  "mock_mode": true,
+  "status": "done",
+  "elapsed_s": 0.532,
+  "artifact_dir": "experiments/batches/2026-12-06-pilot-fidelity-f5-whisper",
+  "metrics": {
+    "primary_gamma": 0.433,
+    "primary_spearman_rho": 0.776,
+    "primary_phon_jsd": 0.0058,
+    "passes_fidelity_gate": false
+  },
+  "error": null
+}

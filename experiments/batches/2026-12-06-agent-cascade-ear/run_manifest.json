@@ -1,0 +1,21 @@
+{
+  "run_id": "20261206T232602Z_agent_cascade_560a46_s42",
+  "timestamp_utc": "2026-12-06T23:26:02.770079+00:00",
+  "batch": "2026-12-06-agent-cascade-ear",
+  "recipe": "agent_cascade",
+  "config_hash": "560a464aaa60",
+  "git_commit": "uncommitted",
+  "git_dirty": true,
+  "seed": 42,
+  "mock_mode": true,
+  "status": "done",
+  "elapsed_s": 8.325,
+  "artifact_dir": "experiments/batches/2026-12-06-agent-cascade-ear",
+  "metrics": {
+    "total_trials": 960,
+    "control_ear": 2.94,
+    "stress_mean_ear": 2.97,
+    "native_task_success_pct": 90.62
+  },
+  "error": null
+}

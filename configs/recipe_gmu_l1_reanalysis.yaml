@@ -1,0 +1,5 @@
+inherits: base.yaml
+recipe: gmu_l1_reanalysis
+batch_name: gmu-l1-reanalysis
+# Override via CLI --input-csv or place exported CSV in data/gmu_baseline.csv
+input_csv: data/gmu_baseline.csv

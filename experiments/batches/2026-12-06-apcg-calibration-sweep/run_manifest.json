@@ -1,0 +1,22 @@
+{
+  "run_id": "20261206T232557Z_apcg_calibration_64d253_s42",
+  "timestamp_utc": "2026-12-06T23:25:57.006890+00:00",
+  "batch": "2026-12-06-apcg-calibration-sweep",
+  "recipe": "apcg_calibration",
+  "config_hash": "64d253dadb2d",
+  "git_commit": "uncommitted",
+  "git_dirty": true,
+  "seed": 42,
+  "mock_mode": true,
+  "status": "done",
+  "elapsed_s": 2.521,
+  "artifact_dir": "experiments/batches/2026-12-06-apcg-calibration-sweep",
+  "metrics": {
+    "baseline_gamma": 0.577,
+    "calibrated_alpha": 0.75,
+    "calibrated_gamma": 0.951,
+    "calibrated_spearman_rho": 0.87,
+    "passed_all_gates": true
+  },
+  "error": null
+}

@@ -1,0 +1,23 @@
+{
+  "run_id": "20261206T232107Z_gmu_l1_reanalysis_231bfd_s42",
+  "timestamp_utc": "2026-12-06T23:21:07.777108+00:00",
+  "batch": "2026-12-06-gmu-l1-reanalysis",
+  "recipe": "gmu_l1_reanalysis",
+  "config_hash": "231bfdf03544",
+  "git_commit": "uncommitted",
+  "git_dirty": true,
+  "seed": 42,
+  "mock_mode": false,
+  "status": "done",
+  "elapsed_s": 0.063,
+  "artifact_dir": "experiments/batches/2026-12-06-gmu-l1-reanalysis",
+  "metrics": {
+    "total_speakers": 331,
+    "num_l1_groups": 27,
+    "native_mean_acc_pct": 96.75,
+    "non_native_mean_acc_pct": 92.32,
+    "kw_l1_h": 54.61,
+    "kw_l1_p": 2.0803297151392985e-06
+  },
+  "error": null
+}

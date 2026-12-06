@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "figures": [
+    {
+      "slide": 2,
+      "name": "fig00_tracker",
+      "file": "figures/fig00_tracker.png",
+      "source": "build.py",
+      "line": 58
+    },
+    {
+      "slide": 3,
+      "name": "fig0_pipeline",
+      "file": "figures/fig0_pipeline.png",
+      "source": "build.py",
+      "line": 127
+    },
+    {
+      "slide": 4,
+      "name": "fig1_l1_reanalysis",
+      "file": "figures/fig1_l1_reanalysis.png",
+      "source": "plots.py",
+      "line": 46
+    },
+    {
+      "slide": 5,
+      "name": "fig2_pakistan_l1",
+      "file": "figures/fig2_pakistan_l1.png",
+      "source": "plots.py",
+      "line": 108
+    },
+    {
+      "slide": 6,
+      "name": "fig3_triton_speedups",
+      "file": "figures/fig3_triton_speedups.png",
+      "source": "plots.py",
+      "line": 168
+    },
+    {
+      "slide": 7,
+      "name": "fig4_apcg_calibration",
+      "file": "figures/fig4_apcg_calibration.png",
+      "source": "plots.py",
+      "line": 225
+    },
+    {
+      "slide": 8,
+      "name": "fig5_agent_ear",
+      "file": "figures/fig5_agent_ear.png",
+      "source": "plots.py",
+      "line": 291
+    }
+  ]
+}

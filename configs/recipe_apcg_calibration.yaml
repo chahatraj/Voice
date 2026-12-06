@@ -1,0 +1,20 @@
+inherits: base.yaml
+recipe: apcg_calibration
+batch_name: apcg-calibration-sweep
+apcg_alphas: [-0.4, 0.0, 0.4, 0.75, 1.1, 1.8]
+tts_models:
+  - name: f5_tts_v1
+    backend: f5_tts
+    repo_id: SWivid/F5-TTS
+    dtype: bfloat16
+    batch_size: 8
+    use_triton_kernels: true
+asr_models:
+  - name: whisper_v3_turbo
+    backend: whisper
+    repo_id: openai/whisper-large-v3-turbo
+    dtype: bfloat16
+    batch_size: 16
+    use_triton_kernels: true
+extra:
+  speakers_per_l1: 4

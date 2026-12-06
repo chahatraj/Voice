@@ -1,0 +1,110 @@
+\documentclass[11pt]{article}
+% ACL Rolling Review (ARR) working draft for Voice project (OVERLEAF_2).
+% Kept strictly local; do not push to Overleaf without explicit review.
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\title{From Accent Laundering to Broken Actions: Calibrated Accent-Conditioned Speech Synthesis for Downstream Voice-Agent Evaluation}
+
+\author{Anonymous ARR Submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Voice agents rely on automatic speech recognition to map spoken instructions into structured tool calls, yet human speech corpora lock speakers to fixed reading passages and prevent controlled evaluation across arbitrary agentic tasks. Zero-shot text-to-speech conditioned on accented speech promises full counterfactual control over spoken content. We show that this promise has a hidden measurement trap: off-the-shelf voice cloning normalizes non-native phonological features toward standard English while maintaining high speaker timbre similarity, compressing measured native-versus-non-native word error disparities by a retention factor below one. We call this failure mode accent laundering. First, we re-analyze 331 real speakers from the GMU Speech Accent Archive grouped by first language rather than country and find a 10.7 percentage-point spread across 27 first-language groups, with Kruskal-Wallis $H = 54.61$ and $p = 2.1 \times 10^{-6}$, where coda consonant clusters account for 22.4 percent of non-native errors compared to 12.7 percent for native speakers. Second, we formalize a human-paired accent fidelity gate and derive Accent-Preserving Contrastive Guidance, an inference-time flow-matching velocity correction whose strength is calibrated on paired human speech to restore unit disparity retention under hard intelligibility and timbre gates. Third, we introduce a 24-task counterfactual browser and tool-calling suite measuring how transcription disparities amplify into broken agent actions. Live GPU synthesis and cascade evaluations across open local speech models are preregistered and currently pending execution.
+\end{abstract}
+
+\section{Introduction}
+
+Spoken interfaces increasingly execute multi-step browser actions, calendar updates, and financial transfers. Prior audits document systematic disparities in automatic speech recognition across racial groups and regional accents \citep{koenecke2020racial,javed2023svarah}, and recent work demonstrates that audio language models penalize non-standard accents even when transcriptions are exact \citep{srivastava2026cost}. Yet evaluating how accent-driven transcription errors cascade into real \emph{agent execution failures} faces a structural bottleneck. Human speech benchmarks record speakers reading fixed passages \citep{weinberger2015archive} or fixed prompts \citep{tay2026wildasr}, preventing content-controlled counterfactual comparisons across arbitrary browser and tool-calling commands.
+
+Zero-shot voice cloning offers an appealing way out: condition a text-to-speech model on a few seconds of a speaker's voice, synthesize identical task commands across many first-language backgrounds, and measure downstream ASR and agent accuracy \citep{voiceagentbench2025}. However, recent perceptual studies on Mandarin voice clones warn that cloning increases intelligibility disproportionately for accented speakers \citep{yang2026clones}, while real-world voice-agent audits show naive synthetic benchmarks underestimate production ASR failure rates \citep{tay2026wildasr}.
+
+We bridge this gap with three contributions:
+\begin{itemize}
+\item We show on 331 real speakers from the GMU Speech Accent Archive that grouping by first language rather than country exposes wider disparity structure ($H = 54.61$, $p = 2.1 \times 10^{-6}$ across 16 groups with $n \ge 3$) and concentrates excess errors on coda consonant clusters and dental fricatives.
+\item We formalize \emph{accent laundering} via the human-paired disparity retention slope $\gamma$ and propose Accent-Preserving Contrastive Guidance (APCG), inverting cross-lingual accent removal \citep{cho2026aag} and solving for a data-derived guidance weight $\alpha^*$ that satisfies preregistered fidelity, native-intelligibility, and timbre gates.
+\item We release a modular, Triton-accelerated library and a 24-task deterministic voice-agent benchmark measuring the Error Amplification Ratio between ASR word errors and structured tool-call failures.
+\end{itemize}
+
+\section{Related Work}
+
+\citet{srivastava2026cost} audit subjective evaluation bias in audio language models across five broad accents, showing negative Spearman correlations with acoustic distance from American English. \citet{voiceagentbench2025} evaluate voice agents on 6,000 synthetic spoken tool calls across English and six Indic languages, while \citet{tay2026wildasr} argue that synthetic speech benchmarks miss real acoustic failures and release real-human \textsc{WildASR}. On the synthesis side, \citet{yang2026clones} observe accent attenuation in Mandarin voice clones, \citet{cho2026aag} subtract an estimated accent direction to remove foreign accent leakage in cross-lingual cloning, and \citet{halychanskyi2026fewshot} use few-shot synthetic accented speech for ASR fine-tuning rather than causal downstream evaluation. None of these works calibrate zero-shot TTS to preserve human L1 ASR error structure before evaluating counterfactual voice-agent execution.
+
+\section{Method}
+
+\subsection{Accent Laundering and the Human-Paired Fidelity Gate}
+
+Let $L(s)$ denote speaker $s$'s canonical first language rather than country of origin. Splitting each real human recording into a conditioning reference $a_s^{\text{ref}}$ and a held-out utterance $a_s^{\text{hum}}$ reading text $y$, we synthesize $a_s^{\text{syn}}(\alpha) = \text{TTS}(y \mid a_s^{\text{ref}}; \alpha)$ and transcribe both with an open local ASR model $M$. Defining L1 disparity over the native baseline $\mathcal{N}$ as $\Delta_M(L) = \mathbb{E}_{s \in L}[\mathrm{WER}_M] - \mathbb{E}_{s \in \mathcal{N}}[\mathrm{WER}_M]$, we fit the origin retention slope:
+\begin{equation}
+\Delta_M^{\text{syn}}(L; \alpha) \approx \gamma_M(\alpha) \cdot \Delta_M^{\text{hum}}(L) + \epsilon_L.
+\end{equation}
+Accent laundering occurs whenever $\gamma_M(0) < 1$ despite high speaker timbre cosine similarity $\mathrm{SIM}_{\text{spk}}$. A synthetic generator passes the Human-Paired Fidelity Gate only if $\gamma \in [0.85, 1.15]$, L1 Spearman rank correlation $\rho \ge 0.75$, native clone WER increases by at most $2.0$ percentage points over human native speech, and mean timbre similarity remains at least $0.70$.
+
+\subsection{Accent-Preserving Contrastive Guidance (APCG)}
+
+In flow-matching TTS models such as \textsc{F5-TTS} \citep{chen2024f5tts}, we isolate the L1 phonological residual velocity against a matched native reference $c_{\text{nat}}$:
+\begin{equation}
+v_{\text{APCG}}(x_t, t; \alpha) = v_{\text{CFG}}(x_t, t \mid c_L, y) + \alpha \big(v_\theta(x_t, t \mid c_L, y) - v_\theta(x_t, t \mid c_{\text{nat}}, y)\big).
+\end{equation}
+We implement the combined guidance and Euler step in a single fused Triton CUDA kernel. Rather than tuning $\alpha$ by hand, we select $\alpha^*$ on a stratified validation split of paired human speakers by minimizing $|\gamma(\alpha) - 1.0|$ among all candidates passing the native-intelligibility and timbre gates, and evaluate on held-out speakers.
+
+\subsection{Counterfactual Voice-Agent Cascade and EAR}
+
+Once a generator passes the fidelity gate, we synthesize 24 deterministic browser and tool-calling commands stratified into four equal categories: control commands, coda consonant clusters, dental fricatives, and acoustic minimal pairs. Each transcript is parsed into a structured tool call and scored for exact tool and argument execution. We measure the Error Amplification Ratio:
+\begin{equation}
+\mathrm{EAR}_{M, A}(L) = \frac{\Delta \mathrm{TaskFailRate}_{M, A}(L)}{\max(\Delta \mathrm{WER}_M(L), \varepsilon)}.
+\end{equation}
+
+\section{Preliminary Human L1 Analysis and Preregistered Experiments}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lrrcc@{}}
+\toprule
+L1 Language & $n$ & Mean (\%) & SD & 95\% CI \\
+\midrule
+English (Native) & 90 & 96.7 & 4.5 & [95.7, 97.6] \\
+\midrule
+Tamil & 13 & 96.2 & 3.2 & [94.6, 97.8] \\
+Marathi & 11 & 96.2 & 4.0 & [93.7, 98.2] \\
+Hindi & 33 & 95.9 & 3.8 & [94.6, 97.2] \\
+Malayalam & 7 & 95.5 & 3.3 & [93.4, 97.7] \\
+Kannada & 8 & 95.1 & 4.5 & [91.9, 97.7] \\
+Urdu & 25 & 94.9 & 4.1 & [93.2, 96.4] \\
+Telugu & 14 & 93.5 & 2.9 & [91.9, 94.9] \\
+Bengali & 22 & 93.4 & 7.2 & [90.3, 96.1] \\
+Gujarati & 16 & 93.2 & 6.4 & [90.1, 96.1] \\
+Punjabi & 12 & 91.5 & 11.2 & [84.6, 96.1] \\
+Sinhala & 10 & 90.2 & 12.4 & [82.2, 96.0] \\
+Nepali & 18 & 88.0 & 11.8 & [82.1, 92.7] \\
+Thai & 23 & 85.8 & 7.8 & [82.6, 88.9] \\
+Khmer & 8 & 85.5 & 8.1 & [80.5, 90.8] \\
+\bottomrule
+\end{tabular}
+\caption{Real Apple ASR transcription accuracy grouped by canonical L1 language on the 331-speaker GMU cohort (showing all 15 L1 groups with $n \ge 5$; 95\% percentile bootstrap CIs, 2,000 resamples).}
+\label{tab:l1-baseline}
+\end{table}
+
+Table~\ref{tab:l1-baseline} reports our L1-grouped reanalysis of 331 real GMU speakers (90 native, 241 non-native across 27 L1 groups). Native speakers outperform non-native speakers with a 4.4 percentage-point median gap (Mann-Whitney $U = 15487.5$, rank-biserial $r = 0.43$, $p = 1.58 \times 10^{-9}$). Crucially, L1 grouping captures stronger variation than country grouping (Kruskal-Wallis $H = 54.61$, $df = 15$, $p = 2.08 \times 10^{-6}$ for groups with $n \ge 3$). Inside Pakistan alone ($n = 33$), speakers span 8 distinct L1s ranging from Urdu (95.5\%, $n = 22$) down to Punjabi (92.8\%, $n = 4$) and Sindhi (91.3\%, $n = 1$). Across all non-native errors, coda consonant clusters represent 22.4\% of missed words versus 12.7\% for native speakers, and dental fricatives represent 13.5\% versus 8.7\%.
+
+\paragraph{Pending Live GPU Tracks.} Full human-paired APCG calibration across \textsc{F5-TTS}, \textsc{IndicF5}, \textsc{Qwen3-TTS}, \textsc{Whisper-v3-Turbo}, \textsc{Parakeet-TDT-v3}, and \textsc{Canary-Qwen-2.5B}, together with the 24-task counterfactual agent cascade evaluation, are preregistered in our open research log (\texttt{experiments/TARGET\_TABLE.md}) and will populate Tables~2 and~3 once live GPU runs complete.
+
+\section*{Limitations}
+
+Our preliminary human baseline reflects a single read passage recorded across heterogeneous microphones. Live APCG calibration and counterfactual voice-agent execution results are pending full GPU runs on paired human audio from the GMU archive and \textsc{Svarah}; no simulated dry-run figures are reported as empirical evidence in this draft.
+
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,66 @@
+# Private agent workspace, credentials, and environment secrets (NEVER commit)
+.agents/
+.env
+.env.*
+*.env
+*.pem
+*.key
+credentials*.json
+token*.json
+
+# Local virtual environments
+venv/
+.venv/
+.venv-*/
+env/
+
+# Separate Overleaf checkouts (never nest or push from main repo)
+overleaf/
+paper/
+
+# Caches, bytecode, and tool state
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+*.egg-info/
+dist/
+build/
+
+# Large media, raw audio, model checkpoints, and generated run caches
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+*.nemo
+data/raw/
+data/synth/
+artifacts/
+
+# Licensed font files (never commit; point PLOT_FONT_DIR / DECK_FONT_DIR at scratch)
+*.otf
+*.ttf
+*.ttc
+*.woff
+*.woff2
+
+# OS / Editor (keep .vscode/settings.json tracked so Sidenote build rules travel with the repo)
+.DS_Store
+.vscode/*
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*.log
+slurm-*.out
+slurm-*.err

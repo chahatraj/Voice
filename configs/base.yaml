@@ -1,0 +1,14 @@
+# Common defaults inherited by all Voice experiment recipes.
+seed: 42
+sample_rate: 16000
+num_workers: 4
+bootstrap_resamples: 2000
+mock_mode: false
+data_source: gmu_saa
+
+fidelity_gate:
+  gamma_min: 0.85
+  gamma_max: 1.15
+  min_l1_spearman_rho: 0.75
+  max_native_wer_increase_pp: 2.0
+  min_timbre_similarity: 0.70

@@ -1,0 +1,171 @@
+{
+  "recipe": "apcg_calibration",
+  "mock_mode": true,
+  "asr_model": "whisper_v3_turbo",
+  "tts_model": "f5_tts_v1",
+  "num_speakers": 40,
+  "baseline_alpha_0": {
+    "asr_model": "whisper_v3_turbo",
+    "tts_model": "f5_tts_v1",
+    "guidance_alpha": 0.0,
+    "num_l1_groups": 9,
+    "retention_slope_gamma": 0.5766156347378404,
+    "retention_slope_ci": [
+      0.4736939021809941,
+      0.667148040498922
+    ],
+    "l1_spearman_rho": 0.870300505105952,
+    "l1_spearman_p": 0.0022737783952579615,
+    "phonological_jsd": 0.0008659095406632037,
+    "native_wer_delta_pp": 0.9090909090909087,
+    "mean_timbre_similarity": 0.89,
+    "passes_fidelity_gate": false,
+    "gate_reasons": [
+      "retention_slope_gamma=0.577 outside [0.85, 1.15]"
+    ]
+  },
+  "calibrated_best": {
+    "asr_model": "whisper_v3_turbo",
+    "tts_model": "f5_tts_v1",
+    "guidance_alpha": 0.75,
+    "num_l1_groups": 9,
+    "retention_slope_gamma": 0.9505487061373796,
+    "retention_slope_ci": [
+      0.6771026434459548,
+      1.2774734787251891
+    ],
+    "l1_spearman_rho": 0.870300505105952,
+    "l1_spearman_p": 0.0022737783952579615,
+    "phonological_jsd": 0.00018952160554057016,
+    "native_wer_delta_pp": 0.4545454545454547,
+    "mean_timbre_similarity": 0.8675,
+    "passes_fidelity_gate": true,
+    "gate_reasons": []
+  },
+  "calibration_passed_all_gates": true,
+  "sweep_curve": [
+    {
+      "asr_model": "whisper_v3_turbo",
+      "tts_model": "f5_tts_v1",
+      "guidance_alpha": -0.4,
+      "num_l1_groups": 9,
+      "retention_slope_gamma": 0.4584744614550874,
+      "retention_slope_ci": [
+        0.3912613716939479,
+        0.5758723546159308
+      ],
+      "l1_spearman_rho": 0.8649866028454558,
+      "l1_spearman_p": 0.00260272504810226,
+      "phonological_jsd": 0.007066709489164506,
+      "native_wer_delta_pp": -1.3636363636363638,
+      "mean_timbre_similarity": 0.8836,
+      "passes_fidelity_gate": false,
+      "gate_reasons": [
+        "retention_slope_gamma=0.458 outside [0.85, 1.15]"
+      ]
+    },
+    {
+      "asr_model": "whisper_v3_turbo",
+      "tts_model": "f5_tts_v1",
+      "guidance_alpha": 0.0,
+      "num_l1_groups": 9,
+      "retention_slope_gamma": 0.5766156347378404,
+      "retention_slope_ci": [
+        0.4736939021809941,
+        0.667148040498922
+      ],
+      "l1_spearman_rho": 0.870300505105952,
+      "l1_spearman_p": 0.0022737783952579615,
+      "phonological_jsd": 0.0008659095406632037,
+      "native_wer_delta_pp": 0.9090909090909087,
+      "mean_timbre_similarity": 0.89,
+      "passes_fidelity_gate": false,
+      "gate_reasons": [
+        "retention_slope_gamma=0.577 outside [0.85, 1.15]"
+      ]
+    },
+    {
+      "asr_model": "whisper_v3_turbo",
+      "tts_model": "f5_tts_v1",
+      "guidance_alpha": 0.4,
+      "num_l1_groups": 9,
+      "retention_slope_gamma": 0.7889174908548978,
+      "retention_slope_ci": [
+        0.6121565720984229,
+        0.9780694544360555
+      ],
+      "l1_spearman_rho": 0.8954053273686235,
+      "l1_spearman_p": 0.0010985258735882702,
+      "phonological_jsd": 0.0013615311555761522,
+      "native_wer_delta_pp": 0.9090909090909087,
+      "mean_timbre_similarity": 0.8836,
+      "passes_fidelity_gate": false,
+      "gate_reasons": [
+        "retention_slope_gamma=0.789 outside [0.85, 1.15]"
+      ]
+    },
+    {
+      "asr_model": "whisper_v3_turbo",
+      "tts_model": "f5_tts_v1",
+      "guidance_alpha": 0.75,
+      "num_l1_groups": 9,
+      "retention_slope_gamma": 0.9505487061373796,
+      "retention_slope_ci": [
+        0.6771026434459548,
+        1.2774734787251891
+      ],
+      "l1_spearman_rho": 0.870300505105952,
+      "l1_spearman_p": 0.0022737783952579615,
+      "phonological_jsd": 0.00018952160554057016,
+      "native_wer_delta_pp": 0.4545454545454547,
+      "mean_timbre_similarity": 0.8675,
+      "passes_fidelity_gate": true,
+      "gate_reasons": []
+    },
+    {
+      "asr_model": "whisper_v3_turbo",
+      "tts_model": "f5_tts_v1",
+      "guidance_alpha": 1.1,
+      "num_l1_groups": 9,
+      "retention_slope_gamma": 1.1208508332204308,
+      "retention_slope_ci": [
+        0.8177722152690865,
+        1.3743686243438642
+      ],
+      "l1_spearman_rho": 0.8619322310183948,
+      "l1_spearman_p": 0.0028059289678376994,
+      "phonological_jsd": 0.0009770500563579343,
+      "native_wer_delta_pp": 0.4545454545454547,
+      "mean_timbre_similarity": 0.8416,
+      "passes_fidelity_gate": true,
+      "gate_reasons": []
+    },
+    {
+      "asr_model": "whisper_v3_turbo",
+      "tts_model": "f5_tts_v1",
+      "guidance_alpha": 1.8,
+      "num_l1_groups": 9,
+      "retention_slope_gamma": 1.378404010296708,
+      "retention_slope_ci": [
+        1.2283148995386437,
+        1.5583418612945592
+      ],
+      "l1_spearman_rho": 0.9623515200690815,
+      "l1_spearman_p": 3.285856459769467e-05,
+      "phonological_jsd": 0.0017390731884733667,
+      "native_wer_delta_pp": 1.8181818181818181,
+      "mean_timbre_similarity": 0.7604,
+      "passes_fidelity_gate": false,
+      "gate_reasons": [
+        "retention_slope_gamma=1.378 outside [0.85, 1.15]"
+      ]
+    }
+  ],
+  "headline_metrics": {
+    "baseline_gamma": 0.577,
+    "calibrated_alpha": 0.75,
+    "calibrated_gamma": 0.951,
+    "calibrated_spearman_rho": 0.87,
+    "passed_all_gates": true
+  }
+}

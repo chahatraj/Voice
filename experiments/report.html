@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Research Log — Accent Laundering, APCG, &amp; Voice Agents</title>
+<style>
+  :root {
+    --ink: #1f2937; --muted: #6b7280; --bg: #ffffff; --surface: #f9fafb;
+    --border: #e5e7eb; --accent: #1d4ed8; --ok: #047857; --warn: #b45309; --fail: #b91c1c;
+  }
+  body { font-family: "Amazon Ember", "Cantarell", -apple-system, BlinkMacSystemFont, sans-serif;
+          color: var(--ink); background: var(--bg); max-width: 1080px; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 1rem; margin-bottom: 2rem; }
+  header h1 { margin: 0 0 0.25rem 0; font-size: 1.9rem; font-weight: 600; }
+  header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+  section { margin-bottom: 2.5rem; }
+  h2 { font-size: 1.35rem; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; margin-top: 2rem; }
+  h3 { font-size: 1.08rem; color: var(--accent); margin-top: 1.4rem; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+  th, td { border: 1px solid var(--border); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+  th { background: var(--surface); font-weight: 600; }
+  code { background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 3px; font-size: 0.85em; }
+  blockquote { border-left: 3px solid var(--warn); background: #fffbeb; padding: 0.6rem 1rem; margin: 1rem 0; color: #78350f; }
+  .badge { display: inline-block; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.78rem; font-weight: 600; }
+  .badge-ok { background: #d1fae5; color: var(--ok); }
+  .badge-mock { background: #fef3c7; color: var(--warn); }
+  .badge-fail { background: #fee2e2; color: var(--fail); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Voice Open Research Log</h1>
+  <p>Accent Laundering, Calibrated APCG Synthesis, &amp; Counterfactual Voice-Agent Evaluation &middot; Generated 2026-12-06 23:30 UTC</p>
+</header>
+
+<section id="best">
+  <h1>Current Best Settings (<code>BEST.md</code>)</h1>
+<p>Only <strong>confirmed, non-mock</strong> evaluation runs enter this table. Every score references its</p>
+<p><code>run_id</code> in <code>experiments/runs.jsonl</code> and its saved evaluation artifact.</p>
+<table><thead><tr><th>Measure</th><th>Current Best</th><th>Run ID</th><th>Notes</th></tr></thead><tbody>
+<tr><td>GMU L1 Reanalysis (Apple baseline, $n=331$, 27 L1s)</td><td>Native 96.7% vs Non-Native 92.3% (KW $H=54.61, p=2.08 \times 10^{-6}$)</td><td><code>20261206T232107Z_gmu_l1_reanalysis_231bfd_s42</code></td><td>Real human data; 22.4% vs 12.7% coda-cluster error share</td></tr>
+<tr><td>Triton GPU Kernel Speedup (A100-SXM4-80GB)</td><td><strong>4.41×</strong> (<code>apcg_velocity_euler_step</code>), <strong>3.63×</strong> (<code>rms_normalize_and_limit</code>)</td><td><code>experiments/kernel_benchmarks.json</code></td><td>IEEE FP32 parity (<code>max_abs_diff &lt;= 4.8e-7</code>); 17/17 pytest pass</td></tr>
+<tr><td>Live Local ASR GPU Stack (<code>whisper-large-v3-turbo</code>)</td><td>Verified bf16 + SDPA on A100 MIG <code>1g.10gb</code></td><td>Slurm <code>4295004</code></td><td>587/587 weights loaded in &lt;1s; ready for paired human runs</td></tr>
+<tr><td>Accent Fidelity Retention Slope ($\gamma$, target $1.00 \pm 0.15$)</td><td><em>Pending live human audio GPU run</em></td><td>—</td><td>Dry-run pipeline verified (<code>mock_mode=True</code> only)</td></tr>
+<tr><td>Counterfactual Agent Cascade (Stress vs. Control EAR)</td><td><em>Pending live fidelity-gated GPU run</em></td><td>—</td><td>Dry-run pipeline verified (<code>mock_mode=True</code> only)</td></tr>
+</tbody></table>
+</section>
+
+<section id="targets">
+  <h1>Vision-First Preregistered Target Table</h1>
+<blockquote><strong>[SIMULATED / PREREGISTERED TARGETS — DO NOT CITE AS MEASURED RESULTS]</strong></blockquote>
+<blockquote>Every cell marked <code>[PENDING]</code> below is a preregistered experimental cell before live GPU execution. Only rows with a non-mock <code>run_id</code> from <code>experiments/runs.jsonl</code> are real measurements.</blockquote>
+<h2>Track A: Accent Laundering &amp; APCG Calibration (Paired Human vs. Cloned Held-Out Speech)</h2>
+<ul>
+<li><strong>Validation split:</strong> Stratified 50% of speakers per L1 (GMU Speech Accent Archive + Svarah).</li>
+<li><strong>Frozen test split:</strong> Held-out 50% of speakers per L1 (never used to select $\alpha^*$).</li>
+<li><strong>Hard gates:</strong> Native WER increase $\le +2.0$ pp; Speaker timbre $\text{SIM}_{\text{spk}} \ge 0.70$; Target $\gamma \in [0.85, 1.15]$ and L1 Spearman $\rho \ge 0.75$.</li>
+</ul>
+<table><thead><tr><th>TTS Condition</th><th>ASR Model</th><th>Retention Slope $\gamma$</th><th>L1 Spearman $\rho$</th><th>Phonological JSD</th><th>Native $\Delta$WER (pp)</th><th>Timbre $\text{SIM}_{\text{spk}}$</th><th>Gate</th></tr></thead><tbody>
+<tr><td>Real Human Held-Out (Upper Bound)</td><td><code>whisper-large-v3-turbo</code></td><td><code>1.00</code> (def.)</td><td><code>1.00</code> (def.)</td><td><code>0.000</code></td><td><code>0.00</code></td><td><code>1.00</code></td><td>Reference</td></tr>
+<tr><td>F5-TTS Standard CFG ($\alpha = 0.0$)</td><td><code>whisper-large-v3-turbo</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td></tr>
+<tr><td>F5-TTS AAG Removal ($\alpha = -0.4$, neg. ctrl)</td><td><code>whisper-large-v3-turbo</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td></tr>
+<tr><td>*<em>F5-TTS APCG Calibrated ($\alpha = \alpha^</em>$)**</td><td><code>whisper-large-v3-turbo</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td></tr>
+<tr><td>F5-TTS APCG Over-Corrected ($\alpha \gg \alpha^*$)</td><td><code>whisper-large-v3-turbo</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td></tr>
+<tr><td>F5-TTS APCG Calibrated ($\alpha = \alpha^*$)</td><td><code>parakeet-tdt-0.6b-v3</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td></tr>
+<tr><td>F5-TTS APCG Calibrated ($\alpha = \alpha^*$)</td><td><code>canary-qwen-2.5b</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td></tr>
+</tbody></table>
+<h2>Track B: Counterfactual Spoken Voice-Agent Cascade (24 Tasks × L1 Cohort)</h2>
+<table><thead><tr><th>Stress Category</th><th>ASR $\Delta$WER (Non-Native vs. Native, pp)</th><th>Agent $\Delta$TaskFail (pp)</th><th>Error Amplification Ratio (EAR)</th><th>Primary Failure Mode</th></tr></thead><tbody>
+<tr><td>Control Commands (6 tasks)</td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td></tr>
+<tr><td>Coda Consonant Clusters (6 tasks)</td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td></tr>
+<tr><td>Dental Fricatives <code>/θ, ð/</code> (6 tasks)</td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td></tr>
+<tr><td>Acoustic Minimal Pairs (6 tasks)</td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td><td><code>[PENDING]</code></td></tr>
+</tbody></table>
+</section>
+
+<section id="runs">
+  <h2>Machine-Readable Run Registry (<code>experiments/runs.jsonl</code>)</h2>
+  <table>
+    <thead><tr><th>Run ID</th><th>Recipe</th><th>Status</th><th>Git SHA</th><th>Time</th><th>Headline Metrics</th></tr></thead>
+    <tbody>
+      <tr><td><code>20261206T232602Z_agent_cascade_560a46_s42</code></td><td>agent_cascade</td><td><span class='badge badge-mock'>SIMULATED/MOCK</span></td><td><code>uncommitted</code></td><td>8.325s</td><td><code>{&quot;control_ear&quot;: 2.94, &quot;native_task_success_pct&quot;: 90.62, &quot;stress_mean_ear&quot;: 2.97, &quot;total_trials&quot;: 960}</code></td></tr>
+<tr><td><code>20261206T232557Z_apcg_calibration_64d253_s42</code></td><td>apcg_calibration</td><td><span class='badge badge-mock'>SIMULATED/MOCK</span></td><td><code>uncommitted</code></td><td>2.521s</td><td><code>{&quot;baseline_gamma&quot;: 0.577, &quot;calibrated_alpha&quot;: 0.75, &quot;calibrated_gamma&quot;: 0.951, &quot;calibrated_spearman_rho&quot;: 0.87, &quot;passed_all_gates&quot;: true}</code></td></tr>
+<tr><td><code>20261206T232553Z_pilot_fidelity_ccb006_s42</code></td><td>pilot_fidelity</td><td><span class='badge badge-mock'>SIMULATED/MOCK</span></td><td><code>uncommitted</code></td><td>0.532s</td><td><code>{&quot;passes_fidelity_gate&quot;: false, &quot;primary_gamma&quot;: 0.433, &quot;primary_phon_jsd&quot;: 0.0058, &quot;primary_spearman_rho&quot;: 0.776}</code></td></tr>
+<tr><td><code>20261206T232107Z_gmu_l1_reanalysis_231bfd_s42</code></td><td>gmu_l1_reanalysis</td><td><span class='badge badge-ok'>DONE</span></td><td><code>uncommitted</code></td><td>0.063s</td><td><code>{&quot;kw_l1_h&quot;: 54.61, &quot;kw_l1_p&quot;: 2.0803297151392985e-06, &quot;native_mean_acc_pct&quot;: 96.75, &quot;non_native_mean_acc_pct&quot;: 92.32, &quot;num_l1_groups&quot;: 27, &quot;total_speakers&quot;: 331}</code></td></tr>
+
+    </tbody>
+  </table>
+</section>
+
+<section id="timeline">
+  <h1>Open Research Log (Append-Only)</h1>
+<p>Follows Marin open-lab logging conventions: every dated entry answers four questions</p>
+<p>(<strong>What changed</strong>, <strong>What was measured</strong>, <strong>Confidence</strong>, <strong>What comes next</strong>). Never</p>
+<p>rewrite historical entries; append corrections with a new dated entry. Machine-readable</p>
+<p>metrics live in <code>experiments/runs.jsonl</code>.</p>
+<p>---</p>
+<h2>2026-12-06 (Entry 1) — Project Initialization, Novelty Audit, &amp; Core Library</h2>
+<ul>
+<li><strong>What changed:</strong></li>
+<li>Audited 2025–2026 literature (<em>Srivastava et al. EMNLP 2026</em>, <em>VoiceAgentBench</em>, <em>WildASR / Back to Basics</em>, <em>Yang et al. SLT 2026</em>, <em>Cho &amp; Lee AAG 2026</em>, <em>Halychanskyi et al. ICML-W 2026</em>).</li>
+<li>Formulated the core research contribution in <code>docs/NOVELTY_AND_RESEARCH_PLAN.md</code>: quantifying <strong>Accent Laundering ($\gamma &lt; 1$)</strong> in zero-shot TTS benchmarks, introducing <strong>Calibrated Accent-Preserving Contrastive Guidance (APCG)</strong> with data-derived $\alpha^<em>$ solving $\gamma(\alpha^</em>) \approx 1.0$, and measuring <strong>Phoneme-to-Action Error Amplification ($\text{EAR}$)</strong> in counterfactual spoken browser/tool-calling agents.</li>
+<li>Built the modular <code>src/voice/</code> library with four custom Triton GPU kernels (<code>rms_normalize_and_limit</code>, <code>power_to_log_mel</code>, <code>apcg_velocity_euler_step</code>, <code>batched_cosine_similarity</code>), L1-grouped taxonomy, 24-task deterministic voice-agent evaluator, and declarative YAML recipe runner.</li>
+<li>Submitted <code>src/setup_env.slurm</code> (Hopper Slurm job <code>4294623</code>) to build <code>voice/venv</code> with canonical cache routing under <code>/scratch/$USER/cache/</code>.</li>
+<li><strong>What was measured:</strong></li>
+<li>Verified HuggingFace open availability (<code>gated=False</code>) for <code>nvidia/parakeet-tdt-0.6b-v3</code>, <code>nvidia/nemotron-speech-streaming-en-0.6b</code>, <code>nvidia/canary-qwen-2.5b</code>, <code>openai/whisper-large-v3-turbo</code>, <code>Qwen/Qwen3-ASR-1.7B</code>, <code>SWivid/F5-TTS</code>, <code>Qwen/Qwen3-TTS-12Hz-1.7B-Base</code>, <code>speechbrain/spkrec-ecapa-voxceleb</code>, and <code>Jzuluaga/accent-id-commonaccent_ecapa</code>.</li>
+<li><strong>Confidence:</strong> High on literature novelty and architecture modularity; empirical hypotheses (H1 Accent Laundering slope $\gamma &lt; 1$, H2 slot-level $\text{EAR} &gt; 2$) remain untested until live GPU runs finish.</li>
+<li><strong>What comes next:</strong></li>
+</ul>
+<p>1. Run Recipe 0 (<code>gmu_l1_reanalysis</code>) on Hasini&#x27;s real 331-speaker GMU baseline CSV grouped by L1 language with 95% bootstrap CIs.</p>
+<p>2. Verify all 17 tests including CUDA Triton parity + real GPU kernel benchmarks + live Whisper GPU load.</p>
+<p>---</p>
+<h2>2026-12-06 (Entry 2) — Real GMU L1 Reanalysis, A100 Triton Benchmarks, &amp; Sidenote Deck</h2>
+<ul>
+<li><strong>What changed:</strong></li>
+<li>Fixed Triton Ampere TF32 drift by adding <code>input_precision=&quot;ieee&quot;</code> in <code>tl.dot</code> (<code>audio_ops.py</code>, <code>metrics_ops.py</code>) and fixed a parenthesis bug in <code>DeterministicMockASRBackend</code> native over-correction penalty.</li>
+<li>Cloned <code>OVERLEAF_2</code> (<code>6b15ed4c8359d5ba112c50f1</code>) locally into <code>paper/</code> (push disabled) and mirrored the ACL ARR scaffold in <code>paper_draft/</code> + <code>scripts/sync_paper.sh</code> so collaborators stay synced across Git, slides, and Overleaf_2 while leaving Hasini&#x27;s <code>overleaf/</code> untouched.</li>
+<li>Upgraded <code>slides/</code> to Sidenote-ready fast incremental builds (<code>slides/build_fast.sh</code>, <code>slides/voice_update.figures.json</code>, <code>.vscode/settings.json</code> Sidenote rule, Research Tracker board modeled on <code>darpa/slides/sauce_architecture</code>).</li>
+<li><strong>What was measured:</strong></li>
+<li><strong>Real GMU 331-speaker L1 Reanalysis (<code>20261206T232107Z_gmu_l1_reanalysis_231bfd_s42</code>):</strong></li>
+<li>90 native (96.7%, 95% CI [95.7, 97.6]) vs 241 non-native (92.3%) across <strong>27 distinct L1 languages</strong>; Mann-Whitney $U = 15487.5$, rank-biserial $r = 0.43$, $p = 1.58 \times 10^{-9}$.</li>
+<li>L1 grouping ($n \ge 3$, 16 groups) yields Kruskal-Wallis <strong>$H = 54.61, p = 2.08 \times 10^{-6}$</strong> (stronger than country-level $H = 46.65$).</li>
+<li>Inside Pakistan ($n = 33$), 8 distinct L1s span Urdu (95.5%, $n=22$), Punjabi (92.8%, $n=4$), and Sindhi (91.3%, $n=1$).</li>
+<li>Non-native word errors concentrate on coda consonant clusters (<strong>22.4%</strong> vs <strong>12.7%</strong> native) and dental fricatives (<strong>13.5%</strong> vs <strong>8.7%</strong> native).</li>
+<li><strong>Real GPU Triton Kernel Benchmarks (<code>experiments/kernel_benchmarks.json</code>, A100-SXM4-80GB MIG <code>1g.10gb</code>, Slurm <code>4295004</code>):</strong></li>
+<li><code>apcg_velocity_euler_step</code> <code>[16, 1024, 100]</code>: <code>0.6391 ms</code> → <code>0.1450 ms</code> (<strong>4.41× speedup</strong>, <code>max_abs_diff = 4.77e-7</code>).</li>
+<li><code>rms_normalize_and_limit</code> <code>[32, 160000]</code>: <code>1.0671 ms</code> → <code>0.2938 ms</code> (<strong>3.63× speedup</strong>, <code>max_abs_diff = 1.79e-7</code>).</li>
+<li><code>power_to_log_mel</code> <code>[32, 201, 1000]</code>: <code>0.9377 ms</code> → <code>0.8912 ms</code> (<strong>1.05× speedup</strong>, <code>max_abs_diff = 0.0</code>).</li>
+<li><code>batched_cosine_similarity</code> <code>[512, 192]</code>: <code>0.1304 ms</code> → <code>0.2133 ms</code> (<code>0.61×</code>, cuBLAS faster at small <code>[512, 192]</code>; <code>max_abs_diff = 2.24e-7</code>).</li>
+<li><strong>Verification:</strong> <code>pytest -v</code> passed <strong>17/17</strong> (including CUDA Triton numerical parity); <code>black --check</code> passed on all 40 files; live <code>openai/whisper-large-v3-turbo</code> bf16 + SDPA GPU smoke test succeeded on <code>contrib-gpuq</code>.</li>
+<li><strong>Pipeline Dry-Run (<code>mock_mode=True</code>, NOT scientific evidence):</strong> Verified end-to-end artifacts for <code>pilot_fidelity</code>, <code>apcg_calibration</code>, and <code>agent_cascade</code>.</li>
+<li><strong>Confidence:</strong> High on all real GMU L1 measurements, Triton A100 speedups, and software verification. Live human-paired TTS/ASR measurements remain pending staging of raw paired GMU + Svarah audio files.</li>
+<li><strong>What comes next:</strong></li>
+</ul>
+<p>1. Stage paired GMU Speech Accent Archive + <code>ai4bharat/Svarah</code> audio clips into <code>data/raw/</code> via Slurm.</p>
+<p>2. Run live GPU Track A (<code>pilot_fidelity</code> + <code>apcg_calibration</code>) across <code>F5-TTS</code>, <code>IndicF5</code>, <code>Whisper-v3-turbo</code>, and <code>Parakeet-TDT-v3</code>.</p>
+<p>3. Run live GPU Track B (<code>agent_cascade</code>) with fidelity-gated $\alpha^*$ and populate ARR Tables 2 &amp; 3.</p>
+</section>
+</body>
+</html>
