@@ -1,4 +1,4 @@
-"""Matplotlib font setup enforcing Amazon Ember (or Cantarell fallback).
+"""Matplotlib font setup enforcing Amazon Ember (with Display Light titles) or Cantarell.
 
 Licensed Amazon Ember files live in scratch (`$PLOT_FONT_DIR`) and are never committed.
 """
@@ -28,8 +28,14 @@ def _available(font_manager, family: str) -> bool:
     return True
 
 
-def setup(size: float = 11.0) -> str:
-    """Registers Amazon Ember / Cantarell and updates Matplotlib rcParams."""
+def setup(size: float = 11.5) -> tuple[str, str]:
+    """Registers Amazon Ember / Cantarell and updates Matplotlib rcParams.
+
+    Returns:
+        Tuple of ``(body_family, title_family)``. When Amazon Ember Display is
+        installed, ``title_family`` is ``'Amazon Ember Display'`` (matching
+        ``sauce_architecture.pdf``).
+    """
     import matplotlib
     from matplotlib import font_manager
 
@@ -56,6 +62,12 @@ def setup(size: float = 11.0) -> str:
     )
     for family in order:
         if _available(font_manager, family):
+            title_family = (
+                "Amazon Ember Display"
+                if family == "Amazon Ember"
+                and _available(font_manager, "Amazon Ember Display")
+                else family
+            )
             matplotlib.rcParams.update(
                 {
                     "font.family": "sans-serif",
@@ -73,7 +85,7 @@ def setup(size: float = 11.0) -> str:
                     "svg.fonttype": "none",
                 }
             )
-            return family
+            return family, title_family
 
     raise RuntimeError(
         "Neither Amazon Ember nor Cantarell was found. Set PLOT_FONT_DIR to Amazon Ember "

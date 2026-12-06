@@ -3,52 +3,87 @@
   "figures": [
     {
       "slide": 2,
-      "name": "fig00_tracker",
-      "file": "figures/fig00_tracker.png",
-      "source": "build.py",
-      "line": 58
+      "name": "s02_hasini_model_card",
+      "file": "figures/s02_hasini_model_card.png",
+      "source": "plots.py",
+      "line": 107
     },
     {
       "slide": 3,
-      "name": "fig0_pipeline",
-      "file": "figures/fig0_pipeline.png",
-      "source": "build.py",
-      "line": 127
+      "name": "s03_hasini_findings",
+      "file": "figures/s03_hasini_findings.png",
+      "source": "plots.py",
+      "line": 182
     },
     {
       "slide": 4,
-      "name": "fig1_l1_reanalysis",
-      "file": "figures/fig1_l1_reanalysis.png",
+      "name": "s04_why_next",
+      "file": "figures/s04_why_next.png",
       "source": "plots.py",
-      "line": 46
+      "line": 236
     },
     {
       "slide": 5,
-      "name": "fig2_pakistan_l1",
-      "file": "figures/fig2_pakistan_l1.png",
+      "name": "s05_worked_pipeline",
+      "file": "figures/s05_worked_pipeline.png",
       "source": "plots.py",
-      "line": 108
+      "line": 276
     },
     {
       "slide": 6,
-      "name": "fig3_triton_speedups",
-      "file": "figures/fig3_triton_speedups.png",
+      "name": "s06_accent_softening",
+      "file": "figures/s06_accent_softening.png",
       "source": "plots.py",
-      "line": 168
+      "line": 333
     },
     {
       "slide": 7,
-      "name": "fig4_apcg_calibration",
-      "file": "figures/fig4_apcg_calibration.png",
+      "name": "s07_three_rqs",
+      "file": "figures/s07_three_rqs.png",
       "source": "plots.py",
-      "line": 225
+      "line": 382
     },
     {
       "slide": 8,
-      "name": "fig5_agent_ear",
-      "file": "figures/fig5_agent_ear.png",
+      "name": "s08_datasets_examples",
+      "file": "figures/s08_datasets_examples.png",
       "source": "plots.py",
-      "line": 291
+      "line": 428
+    },
+    {
+      "slide": 9,
+      "name": "s09_models_stack",
+      "file": "figures/s09_models_stack.png",
+      "source": "plots.py",
+      "line": 465
+    },
+    {
+      "slide": 10,
+      "name": "s10_l1_joshi_card",
+      "file": "figures/s10_l1_joshi_card.png",
+      "source": "plots.py",
+      "line": 537
+    },
+    {
+      "slide": 11,
+      "name": "s11_pakistan_l1",
+      "file": "figures/s11_pakistan_l1.png",
+      "source": "plots.py",
+      "line": 635
+    },
+    {
+      "slide": 12,
+      "name": "s12_proposed_card",
+      "file": "figures/s12_proposed_card.png",
+      "source": "plots.py",
+      "line": 686
+    },
+    {
+      "slide": 13,
+      "name": "s13_progress_tracker",
+      "file": "figures/s13_progress_tracker.png",
+      "source": "plots.py",
+      "line": 747
     }
   ]
 }

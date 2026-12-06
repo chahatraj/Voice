@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Single reproducible Sidenote-ready builder for slides/voice_update.pptx and .pdf.
+"""Single Sidenote-ready builder for slides/voice_update.pptx and slides/voice_update.pdf.
 
-Design goals (mirroring darpa/slides/sauce_architecture/build.py):
-  - Fast incremental rebuilds: only redraws figures whose source JSON or plots.py is
-    newer than the cached PNG (pass FORCE_FIGS=1 or --force-figs to redraw all).
-  - Writes voice_update.pptx, voice_update.pdf (stamped with fs-skill metadata), and
-    voice_update.figures.json (⌘-click figure-to-code map) side by side for Sidenote.
-  - Opens with a clean 1-page Research Tracker (Done / Running / Next + live metrics)
-    so ideas, progress, and performance are scannable at a glance.
-  - Every plotted number comes strictly from saved JSON artifacts under experiments/.
-  - Simulated dry-run figures carry an explicit banner and are never shown as live runs.
+Modeled on darpa/slides/sauce_architecture:
+  - Plain, intuitive language understandable with zero extra background.
+  - Amazon Ember Display Light titles, soft rounded pastel cards, DARPA-style Model Cards,
+    Joshi et al. language grouping, speaker & word counts, and explicit RQ links.
+  - 4 clear sections:
+      1. Work done by Hasini so far (Slides 2-4)
+      2. Proposed research pipeline & 3 RQs (Slides 5-7)
+      3. Datasets, concrete examples, & open models (Slides 8-9)
+      4. Real results so far (Joshi L1 Model Card) & Proposed Scorecard / Tracker (Slides 10-13)
+  - Fast incremental rebuilds with atomic PNG/PDF writes so Sidenote never reads a partial file.
 """
 
 from __future__ import annotations
@@ -39,9 +40,10 @@ sys.path.insert(0, str(SLIDES_DIR))
 import plot_font  # noqa: E402
 import plots  # noqa: E402
 
-FONT_FAMILY = plot_font.setup(size=12.0)
+BODY_FONT, TITLE_FONT = plot_font.setup(size=12.0)
 INK_RGB = RGBColor(0x1F, 0x29, 0x37)
 MUTED_RGB = RGBColor(0x6B, 0x72, 0x80)
+GMU_LOGO = SLIDES_DIR / "assets" / "gmu_logo.png"
 
 
 def _find_latest_batch(pattern: str, filename: str) -> Path | None:
@@ -51,332 +53,195 @@ def _find_latest_batch(pattern: str, filename: str) -> Path | None:
 
 
 def _needs_rebuild(out_png: Path, deps: list[Path], force: bool) -> bool:
-    if force or not out_png.is_file():
+    if force or not out_png.is_file() or out_png.stat().st_size == 0:
         return True
     out_mtime = out_png.stat().st_mtime
     return any(dep.is_file() and dep.stat().st_mtime > out_mtime for dep in deps)
 
 
-def _draw_tracker_board(out_stem: Path) -> Path:
-    """Slide 2: Clean 3-column Research Tracker (Done / Active / Next) from experiments/."""
-    plot_font.setup(size=11.5)
-    runs_path = REPO_ROOT / "experiments" / "runs.jsonl"
-    runs = (
-        [
-            json.loads(ln)
-            for ln in runs_path.read_text(encoding="utf-8").splitlines()
-            if ln.strip()
-        ]
-        if runs_path.is_file()
-        else []
-    )
-    real_runs = [
-        r for r in runs if not r.get("mock_mode") and r.get("status") == "done"
-    ]
-    bench_path = REPO_ROOT / "experiments" / "kernel_benchmarks.json"
-    bench_line = "Triton GPU kernels: pending bench"
-    if bench_path.is_file():
-        b = json.loads(bench_path.read_text(encoding="utf-8"))
-        apcg_sp = b["kernels"]["apcg_velocity_euler_step"]["speedup"]
-        rms_sp = b["kernels"]["rms_normalize_and_limit"]["speedup"]
-        bench_line = f"Triton A100: {apcg_sp:.2f}x APCG ODE, {rms_sp:.2f}x RMS"
-
-    gmu_line = "GMU L1 reanalysis: pending"
-    gmu_json = _find_latest_batch("gmu-l1-reanalysis", "summary.json")
-    if gmu_json and gmu_json.is_file():
-        g = json.loads(gmu_json.read_text(encoding="utf-8"))
-        gmu_line = f"GMU L1 (n={g['total_speakers']}, 27 L1s): H={g['headline_metrics']['kw_l1_h']:.1f}"
-
-    done_items = [
-        "Novelty audit vs 6 2025-26 papers",
-        gmu_line,
-        bench_line,
-        "17/17 pytest (CPU + A100 Triton)",
-        "Whisper v3-turbo bf16 GPU ok",
-        "ARR draft + 3 Colab notebooks",
-    ]
-    active_items = [
-        "Stage paired GMU + Svarah audio",
-        "Run live F5-TTS + IndicF5 pilot",
-        "Measure Accent Laundering slope γ",
-        "Calibrate APCG α* on val split",
-        "Check ΔWER <= 2pp & timbre >= 0.70",
-    ]
-    next_items = [
-        "Run Parakeet v3 & Canary-Qwen",
-        "Run 24-task counterfactual agents",
-        "Measure live Error Amplification",
-        "Compare LLM post-ASR correction",
-        "Populate ARR Tables 2 & 3 (test)",
-    ]
-
-    fig, ax = plt.subplots(figsize=(12.2, 5.2))
-    ax.set_xlim(0, 12.2)
-    ax.set_ylim(0, 5.2)
-    ax.axis("off")
-
-    cols = [
-        (0.15, "#ecfdf5", "#047857", "DONE (Verified)", done_items),
-        (4.20, "#eff6ff", "#1d4ed8", "ACTIVE / NEXT UP", active_items),
-        (8.25, "#fffbeb", "#b45309", "PLANNED (Frozen Test)", next_items),
-    ]
-    for x, fc, ec, heading, items in cols:
-        rect = plt.Rectangle(
-            (x, 0.42), 3.80, 4.50, facecolor=fc, edgecolor=ec, linewidth=1.8
-        )
-        ax.add_patch(rect)
-        ax.text(
-            x + 0.18,
-            4.68,
-            heading,
-            fontsize=13.0,
-            fontweight="bold",
-            color=ec,
-            va="top",
-        )
-        ax.plot([x + 0.18, x + 3.62], [4.26, 4.26], color=ec, linewidth=0.9, alpha=0.5)
-        y = 3.92
-        for item in items:
-            ax.text(x + 0.18, y, f"•  {item}", fontsize=9.8, color="#1f2937", va="top")
-            y -= 0.54
-
-    ax.text(
-        6.0,
-        0.08,
-        f"Live verified runs in runs.jsonl: {len(real_runs)}  |  Dry-run pipeline checks: {len(runs) - len(real_runs)}  |  Source: experiments/LOG.md",
-        ha="center",
-        va="bottom",
-        fontsize=10.2,
-        color="#6b7280",
-    )
-    _, png_path = plots._save_both(fig, out_stem)
-    return png_path
-
-
-def _draw_pipeline_diagram(out_stem: Path) -> Path:
-    """Slide 3: Clean 4-stage method diagram (sparse boxes + arrows, zero clutter)."""
-    plot_font.setup(size=12.0)
-    fig, ax = plt.subplots(figsize=(12.0, 4.4))
-    ax.set_xlim(0, 12)
-    ax.set_ylim(0, 4.4)
-    ax.axis("off")
-
-    boxes = [
-        (
-            0.2,
-            1.25,
-            2.45,
-            2.25,
-            "#eff6ff",
-            "#2563eb",
-            "1. Paired Human\nAnchor",
-            "GMU SAA + Svarah\nGrouped by L1\n(ref + held-out)",
-        ),
-        (
-            3.15,
-            1.25,
-            2.50,
-            2.25,
-            "#fffbeb",
-            "#d97706",
-            "2. APCG Zero-Shot\nTTS Synthesis",
-            "F5-TTS / IndicF5\n+ α*(v_L1 − v_nat)\nTriton ODE kernel",
-        ),
-        (
-            6.15,
-            1.25,
-            2.50,
-            2.25,
-            "#ecfdf5",
-            "#047857",
-            "3. Human-Paired\nFidelity Gate",
-            "γ in [0.85, 1.15]\nSpearman ρ >= 0.75\nNative ΔWER <= 2pp",
-        ),
-        (
-            9.15,
-            1.25,
-            2.65,
-            2.25,
-            "#fef2f2",
-            "#dc2626",
-            "4. Counterfactual\nVoice-Agent Eval",
-            "24 browser/tool tasks\nParakeet / Whisper\nMeasure EAR",
-        ),
-    ]
-    for x, y, w, h, fc, ec, title, sub in boxes:
-        rect = plt.Rectangle((x, y), w, h, facecolor=fc, edgecolor=ec, linewidth=2.0)
-        ax.add_patch(rect)
-        ax.text(
-            x + w / 2,
-            y + h - 0.18,
-            title,
-            ha="center",
-            va="top",
-            fontsize=11.8,
-            fontweight="bold",
-            color="#1f2937",
-        )
-        ax.plot(
-            [x + 0.18, x + w - 0.18],
-            [y + h - 0.92, y + h - 0.92],
-            color=ec,
-            linewidth=0.9,
-            alpha=0.45,
-        )
-        ax.text(
-            x + w / 2,
-            y + 0.18,
-            sub,
-            ha="center",
-            va="bottom",
-            fontsize=10.2,
-            color="#374151",
-            linespacing=1.35,
-        )
-
-    for x0, x1 in [(2.70, 3.10), (5.70, 6.10), (8.70, 9.10)]:
-        ax.annotate(
-            "",
-            xy=(x1, 2.38),
-            xytext=(x0, 2.38),
-            arrowprops={"arrowstyle": "->", "lw": 2.2, "color": "#374151"},
-        )
-
-    ax.text(
-        6.0,
-        0.55,
-        "Core idea: validate that cloned speech preserves human L1 ASR error structure before testing downstream voice agents.",
-        ha="center",
-        va="center",
-        fontsize=12.0,
-        color="#4b5563",
-        style="italic",
-    )
-    _, png_path = plots._save_both(fig, out_stem)
-    return png_path
-
-
 def _add_slide_to_pptx(
-    prs: Presentation,
-    title: str,
-    image_path: Path | None,
-    takeaway: str,
-    notes: str,
-    subtitle: str = "",
+    prs: Presentation, spec: dict[str, object], page_num: int
 ) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])  # Blank layout
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    img_path: Path | None = spec["image"]  # type: ignore[assignment]
 
-    if image_path is None:
+    if img_path is None:
         tb = slide.shapes.add_textbox(
-            Inches(1.0), Inches(2.2), Inches(11.3), Inches(1.8)
+            Inches(0.85), Inches(1.85), Inches(9.5), Inches(1.9)
         )
         tf = tb.text_frame
         tf.word_wrap = True
         p = tf.paragraphs[0]
-        p.text = title
-        p.alignment = PP_ALIGN.CENTER
-        p.font.name = FONT_FAMILY
+        p.text = str(spec["title"])
+        p.alignment = PP_ALIGN.LEFT
+        p.font.name = TITLE_FONT
         p.font.size = Pt(38)
         p.font.color.rgb = INK_RGB
 
         sb = slide.shapes.add_textbox(
-            Inches(1.2), Inches(4.0), Inches(10.9), Inches(1.2)
+            Inches(0.85), Inches(3.75), Inches(9.8), Inches(0.9)
         )
         stf = sb.text_frame
         stf.word_wrap = True
         sp = stf.paragraphs[0]
-        sp.text = subtitle
-        sp.alignment = PP_ALIGN.CENTER
-        sp.font.name = FONT_FAMILY
+        sp.text = str(spec.get("subtitle", ""))
+        sp.alignment = PP_ALIGN.LEFT
+        sp.font.name = BODY_FONT
         sp.font.size = Pt(18)
         sp.font.color.rgb = MUTED_RGB
+
+        ab = slide.shapes.add_textbox(
+            Inches(0.85), Inches(5.65), Inches(7.2), Inches(1.1)
+        )
+        atf = ab.text_frame
+        atf.word_wrap = True
+        ap = atf.paragraphs[0]
+        ap.text = str(spec.get("authors", ""))
+        ap.alignment = PP_ALIGN.LEFT
+        ap.font.name = BODY_FONT
+        ap.font.size = Pt(15)
+        ap.font.color.rgb = MUTED_RGB
+
+        if GMU_LOGO.is_file():
+            pic = slide.shapes.add_picture(
+                str(GMU_LOGO), Inches(9.9), Inches(5.75), width=Inches(2.5)
+            )
+            pic._element.nvPicPr.cNvPr.set("descr", "")
     else:
         tb = slide.shapes.add_textbox(
-            Inches(0.6), Inches(0.32), Inches(12.1), Inches(0.75)
+            Inches(0.55), Inches(0.32), Inches(12.2), Inches(0.80)
         )
         tf = tb.text_frame
         tf.word_wrap = True
         p = tf.paragraphs[0]
-        p.text = title
+        p.text = str(spec["title"])
         p.alignment = PP_ALIGN.CENTER
-        p.font.name = FONT_FAMILY
-        p.font.size = Pt(23)
+        p.font.name = TITLE_FONT
+        p.font.size = Pt(24)
         p.font.color.rgb = INK_RGB
 
         pic = slide.shapes.add_picture(
-            str(image_path), Inches(0.65), Inches(1.12), width=Inches(12.0)
+            str(img_path), Inches(0.65), Inches(1.14), width=Inches(12.0)
         )
-        pic.name = image_path.stem
-        pic._element.nvPicPr.cNvPr.set("descr", "")  # Clear auto-caption for Keynote
+        pic.name = img_path.stem
+        pic._element.nvPicPr.cNvPr.set("descr", "")
 
-        kb = slide.shapes.add_textbox(
-            Inches(0.7), Inches(6.55), Inches(11.9), Inches(0.7)
+        takeaway = str(spec.get("takeaway", ""))
+        if takeaway:
+            kb = slide.shapes.add_textbox(
+                Inches(0.75), Inches(6.60), Inches(11.8), Inches(0.55)
+            )
+            ktf = kb.text_frame
+            ktf.word_wrap = True
+            kp = ktf.paragraphs[0]
+            kp.text = takeaway
+            kp.alignment = PP_ALIGN.CENTER
+            kp.font.name = BODY_FONT
+            kp.font.size = Pt(14.0)
+            kp.font.color.rgb = INK_RGB
+
+        nb = slide.shapes.add_textbox(
+            Inches(12.55), Inches(7.05), Inches(0.55), Inches(0.32)
         )
-        ktf = kb.text_frame
-        ktf.word_wrap = True
-        kp = ktf.paragraphs[0]
-        kp.text = takeaway
-        kp.alignment = PP_ALIGN.CENTER
-        kp.font.name = FONT_FAMILY
-        kp.font.size = Pt(15)
-        kp.font.color.rgb = INK_RGB
+        np_p = nb.text_frame.paragraphs[0]
+        np_p.text = str(page_num)
+        np_p.alignment = PP_ALIGN.RIGHT
+        np_p.font.name = BODY_FONT
+        np_p.font.size = Pt(11)
+        np_p.font.color.rgb = MUTED_RGB
 
-    slide.notes_slide.notes_text_frame.text = notes
+    slide.notes_slide.notes_text_frame.text = str(spec.get("notes", ""))
 
 
 def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> None:
     plot_font.setup(size=12.0)
-    tmp_pdf = out_pdf.with_suffix(".pdf.tmp")
+    tmp_pdf = out_pdf.parent / f".{out_pdf.stem}.{os.getpid()}.tmp.pdf"
     with PdfPages(tmp_pdf) as pdf:
         meta = pdf.infodict()
-        meta["Title"] = "Voice Research Update — Accent Laundering, APCG & Voice Agents"
+        meta["Title"] = "Testing Voice Assistants Across Accents with Controlled Speech"
         meta["Keywords"] = "fs-skill:visuals:anjishnu-slides"
         meta["Creator"] = "voice/slides/build.py"
-        for spec in slide_specs:
+
+        for page_num, spec in enumerate(slide_specs, start=1):
             fig = plt.figure(figsize=(13.333, 7.5), dpi=150)
             fig.patch.set_facecolor("white")
             img_path: Path | None = spec["image"]  # type: ignore[assignment]
+
             if img_path is None:
                 fig.text(
-                    0.5,
-                    0.60,
+                    0.065,
+                    0.68,
                     str(spec["title"]),
-                    ha="center",
-                    va="center",
-                    fontsize=30,
+                    ha="left",
+                    va="top",
+                    fontsize=33,
+                    fontfamily=TITLE_FONT,
+                    fontweight="light",
                     color="#1f2937",
                 )
                 fig.text(
-                    0.5,
-                    0.43,
+                    0.065,
+                    0.46,
                     str(spec.get("subtitle", "")),
-                    ha="center",
-                    va="center",
-                    fontsize=15,
+                    ha="left",
+                    va="top",
+                    fontsize=16,
+                    fontfamily=BODY_FONT,
                     color="#6b7280",
                 )
+                fig.text(
+                    0.065,
+                    0.22,
+                    str(spec.get("authors", "")),
+                    ha="left",
+                    va="top",
+                    fontsize=14,
+                    fontfamily=BODY_FONT,
+                    color="#6b7280",
+                    linespacing=1.4,
+                )
+                if GMU_LOGO.is_file():
+                    ax_logo = fig.add_axes([0.74, 0.10, 0.20, 0.14])
+                    ax_logo.axis("off")
+                    ax_logo.imshow(mpimg.imread(GMU_LOGO))
             else:
                 fig.text(
                     0.5,
-                    0.94,
+                    0.948,
                     str(spec["title"]),
                     ha="center",
                     va="top",
-                    fontsize=19.5,
+                    fontsize=21.0,
+                    fontfamily=TITLE_FONT,
+                    fontweight="light",
                     color="#1f2937",
                 )
-                ax = fig.add_axes([0.05, 0.14, 0.90, 0.74])
+                ax = fig.add_axes([0.04, 0.125, 0.92, 0.76])
                 ax.axis("off")
                 ax.imshow(mpimg.imread(img_path))
+                takeaway = str(spec.get("takeaway", ""))
+                if takeaway:
+                    fig.text(
+                        0.5,
+                        0.048,
+                        takeaway,
+                        ha="center",
+                        va="bottom",
+                        fontsize=12.8,
+                        fontfamily=BODY_FONT,
+                        color="#1f2937",
+                    )
                 fig.text(
-                    0.5,
-                    0.06,
-                    str(spec["takeaway"]),
-                    ha="center",
+                    0.975,
+                    0.024,
+                    str(page_num),
+                    ha="right",
                     va="bottom",
-                    fontsize=13,
-                    color="#1f2937",
+                    fontsize=10.5,
+                    fontfamily=BODY_FONT,
+                    color="#6b7280",
                 )
+
             pdf.savefig(fig, facecolor="white")
             plt.close(fig)
     os.replace(tmp_pdf, out_pdf)
@@ -385,166 +250,178 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
 def build_deck(force_figs: bool = False) -> tuple[Path, Path]:
     fig_dir = SLIDES_DIR / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
-    updated_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    updated_str = datetime.now(timezone.utc).strftime("%B %d, %Y")
     plots_py = SLIDES_DIR / "plots.py"
-    build_py = SLIDES_DIR / "build.py"
+    gmu_json = _find_latest_batch("gmu-l1-reanalysis", "summary.json")
+
+    def _ensure(stem_name: str, draw_fn, deps: list[Path]) -> Path:
+        stem = fig_dir / stem_name
+        png = stem.with_suffix(".png")
+        if _needs_rebuild(png, deps, force_figs):
+            draw_fn(stem)
+        return png
 
     slide_specs: list[dict[str, object]] = [
         {
-            "title": "From Accent Laundering to Broken Actions",
-            "subtitle": f"Calibrated Accent-Conditioned Speech Synthesis & Voice-Agent Evaluation\nHasini Jasthi, Chahat Raj, Anjishnu Mukherjee, Ziwei Zhu  |  Updated {updated_str}",
+            "title": "Testing Voice Assistants Across\nAccents with Controlled Speech",
+            "subtitle": f"From Hasini's accent-bias study to controlled voice-agent testing  ·  Updated {updated_str}",
+            "authors": "Hasini Jasthi (TJHSST)\nChahat Raj, Anjishnu Mukherjee, Ziwei Zhu\nGeorge Mason University",
             "image": None,
             "takeaway": "",
-            "notes": "[30s] Audience: Lab mentors and collaborators. Teach: (1) L1 grouping reveals hidden disparities, (2) naive TTS launders accents, (3) APCG + counterfactual agent evaluation.",
+            "notes": "[30s] Audience: Mentors, collaborators, and Hasini.",
             "source_file": "build.py",
-            "source_line": 220,
-        }
+            "source_line": 175,
+        },
+        # --- SECTION 1: WORK DONE BY HASINI SO FAR ---
+        {
+            "title": "Work so far: Hasini's 4-system model card (331 speakers, 22,839 words)",
+            "image": _ensure(
+                "s02_hasini_model_card", plots.draw_hasini_model_card, [plots_py]
+            ),
+            "takeaway": "Native speakers scored highest on all 4 systems; non-native accuracy varied by 10–21 points across countries.",
+            "notes": "[50s] Real numbers from overleaf/main.tex Table 1.1. Bordered pill highlights the single best system per row.",
+            "source_file": "plots.py",
+            "source_line": 107,
+        },
+        {
+            "title": 'Work so far: Errors cluster on ending consonant clusters and "th" sounds',
+            "image": _ensure(
+                "s03_hasini_findings", plots.draw_hasini_findings, [plots_py]
+            ),
+            "takeaway": "Specific missing L1 sounds explain word failures better than language resource class alone.",
+            "notes": "[45s] Real GEE and Joshi resource-class results from overleaf/main.tex.",
+            "source_file": "plots.py",
+            "source_line": 182,
+        },
+        {
+            "title": "Why we need the next step: one reading passage cannot test voice assistants",
+            "image": _ensure("s04_why_next", plots.draw_why_go_further, [plots_py]),
+            "takeaway": "To test real voice-assistant commands across accents, we need full control over what each speaker says.",
+            "notes": "[35s] Bridges Hasini's completed study to our proposed research pipeline.",
+            "source_file": "plots.py",
+            "source_line": 236,
+        },
+        # --- SECTION 2: PROPOSED RESEARCH PIPELINE & 3 RQs ---
+        {
+            "title": "Our idea: generate accented speech for any voice command we want",
+            "image": _ensure(
+                "s05_worked_pipeline", plots.draw_worked_pipeline, [plots_py]
+            ),
+            "takeaway": "Conditioning speech generation on real accented voices lets us test identical assistant commands across accents.",
+            "notes": "[50s] Concrete worked example mirroring sauce_architecture p.2.",
+            "source_file": "plots.py",
+            "source_line": 276,
+        },
+        {
+            "title": "The catch: default voice cloners quietly soften accents, hiding real errors",
+            "image": _ensure(
+                "s06_accent_softening",
+                plots.draw_accent_softening_and_check,
+                [plots_py],
+            ),
+            "takeaway": "We check and calibrate accent strength on real human recordings before generating downstream tasks.",
+            "notes": "[50s] Plain explanation of Accent Laundering and our Human-Paired Calibration fix.",
+            "source_file": "plots.py",
+            "source_line": 333,
+        },
+        {
+            "title": "Three research questions guiding this project",
+            "image": _ensure("s07_three_rqs", plots.draw_three_rqs, [plots_py]),
+            "takeaway": "RQ1 explains human disparities, RQ2 validates faithful accent synthesis, and RQ3 measures real voice-agent failures.",
+            "notes": "[40s] One clean slide with our three core research questions.",
+            "source_file": "plots.py",
+            "source_line": 382,
+        },
+        # --- SECTION 3: DATASETS, EXAMPLES, & OPEN MODELS ---
+        {
+            "title": "Datasets across Joshi tiers and concrete voice commands we test",
+            "image": _ensure(
+                "s08_datasets_examples", plots.draw_datasets_and_examples, [plots_py]
+            ),
+            "takeaway": "Real human corpora anchor each accent; 24 structured tasks hold exact commands constant across all groups.",
+            "notes": "[45s] Shows GMU Archive, Svarah, IWSLT Radio and 4 concrete task categories.",
+            "source_file": "plots.py",
+            "source_line": 428,
+        },
+        {
+            "title": "Open local models across every stage of the pipeline",
+            "image": _ensure("s09_models_stack", plots.draw_models_stack, [plots_py]),
+            "takeaway": "Using open local models (NVIDIA Nemotron/Parakeet, F5-TTS, IndicF5, Whisper, Qwen3) keeps every result reproducible.",
+            "notes": "[45s] Clean 4-column model lineup covering TTS, voice/accent check, ASR, and voice agent.",
+            "source_file": "plots.py",
+            "source_line": 465,
+        },
     ]
 
-    # Slide 2: Live Research Tracker board (always fresh, ~0.3s)
-    tracker_png = _draw_tracker_board(fig_dir / "fig00_tracker")
-    slide_specs.append(
-        {
-            "title": "Research tracker: what is verified, active, and planned",
-            "image": tracker_png,
-            "takeaway": "Real GMU L1 reanalysis and A100 Triton benchmarks are complete; live human-paired TTS/ASR GPU sweeps are next.",
-            "notes": "[30s] Quick Sidenote tracker mirroring sauce_architecture.pdf.",
-            "source_file": "build.py",
-            "source_line": 58,
-        }
-    )
-
-    # Slide 3: Method diagram
-    pipe_stem = fig_dir / "fig0_pipeline"
-    if _needs_rebuild(pipe_stem.with_suffix(".png"), [build_py], force_figs):
-        pipe_png = _draw_pipeline_diagram(pipe_stem)
-    else:
-        pipe_png = pipe_stem.with_suffix(".png")
-    slide_specs.append(
-        {
-            "title": "Approach: calibrate accent preservation before testing voice agents",
-            "image": pipe_png,
-            "takeaway": "We pair real human L1 recordings with APCG-calibrated zero-shot TTS to unlock counterfactual agent evaluation.",
-            "notes": "[45s] Four stages: paired human anchor, Triton-accelerated APCG TTS, Human-Paired Fidelity Gate, and 24-task counterfactual voice-agent evaluation.",
-            "source_file": "build.py",
-            "source_line": 127,
-        }
-    )
-
-    # Slides 4 & 5: Real GMU L1 reanalysis
-    gmu_json = _find_latest_batch("gmu-l1-reanalysis", "summary.json")
+    # --- SECTION 4: REAL RESULTS (JOSHI MODEL CARD) & PROPOSED EVALUATION CARD ---
     if gmu_json and gmu_json.is_file():
-        gmu_data = json.loads(gmu_json.read_text(encoding="utf-8"))
-        f1_stem = fig_dir / "fig1_l1_reanalysis"
-        if _needs_rebuild(
-            f1_stem.with_suffix(".png"), [gmu_json, plots_py], force_figs
-        ):
-            plots.plot_l1_reanalysis(gmu_json, f1_stem)
         slide_specs.append(
             {
-                "title": "Grouping by L1 language exposes a 15-point spread across South & SE Asian speakers",
-                "image": f1_stem.with_suffix(".png"),
-                "takeaway": f"Real GMU baseline (n={gmu_data['total_speakers']}, Apple ASR): Kruskal-Wallis H={gmu_data['headline_metrics']['kw_l1_h']:.1f}, p={gmu_data['headline_metrics']['kw_l1_p']:.2e}.",
-                "notes": f"[50s] Real measured data from {gmu_json}. Mean +/- 95% bootstrap CI and sample size n per L1 (groups with n >= 3).",
+                "title": "Results: First-language model card grouped by Joshi resource class",
+                "image": _ensure(
+                    "s10_l1_joshi_card",
+                    lambda stem: plots.draw_l1_joshi_model_card(gmu_json, stem),
+                    [gmu_json, plots_py],
+                ),
+                "takeaway": "Accuracy varies by 11+ points across first languages even within higher-resource Joshi classes.",
+                "notes": f"[55s] Real GMU reanalysis ({gmu_json}) grouped by Joshi et al. (2020) classes 0-5.",
                 "source_file": "plots.py",
-                "source_line": 46,
+                "source_line": 537,
+            }
+        )
+        slide_specs.append(
+            {
+                "title": "Results: Pakistan's single average hides 8 different first languages",
+                "image": _ensure(
+                    "s11_pakistan_l1",
+                    lambda stem: plots.plot_pakistan_l1_decomposition(gmu_json, stem),
+                    [gmu_json, plots_py],
+                ),
+                "takeaway": "Separating Urdu, Punjabi, Pashto, and Sindhi shows why country averages mask minority language gaps.",
+                "notes": f"[40s] Real breakdown of Pakistan (n=33) from {gmu_json}.",
+                "source_file": "plots.py",
+                "source_line": 635,
             }
         )
 
-        f2_stem = fig_dir / "fig2_pakistan_l1"
-        if _needs_rebuild(
-            f2_stem.with_suffix(".png"), [gmu_json, plots_py], force_figs
-        ):
-            plots.plot_pakistan_l1_decomposition(gmu_json, f2_stem)
-        slide_specs.append(
-            {
-                "title": "Country averages mask large L1 differences inside Pakistan",
-                "image": f2_stem.with_suffix(".png"),
-                "takeaway": "Separating Urdu, Punjabi, Pashto, Sindhi, and Pahari shows why country-level reporting hides minority L1 gaps.",
-                "notes": f"[40s] Real measured breakdown from {gmu_json}. Directly addresses review comment c2.",
-                "source_file": "plots.py",
-                "source_line": 108,
-            }
-        )
+    slide_specs.append(
+        {
+            "title": "Proposed evaluation model card: consistent tracking for RQ2 and RQ3",
+            "image": _ensure(
+                "s12_proposed_card", plots.draw_proposed_eval_model_card, [plots_py]
+            ),
+            "takeaway": "Every proposed speech generator and ASR model is evaluated on the same speakers, Joshi tiers, and 24 commands.",
+            "notes": "[45s] Consistent DARPA-style model card ready to receive live GPU results.",
+            "source_file": "plots.py",
+            "source_line": 686,
+        }
+    )
 
-    # Slide 6: Real Triton GPU benchmark
-    bench_json = REPO_ROOT / "experiments" / "kernel_benchmarks.json"
-    if bench_json.is_file():
-        bdata = json.loads(bench_json.read_text(encoding="utf-8"))
-        f3_stem = fig_dir / "fig3_triton_speedups"
-        if _needs_rebuild(
-            f3_stem.with_suffix(".png"), [bench_json, plots_py], force_figs
-        ):
-            plots.plot_triton_speedups(bench_json, f3_stem)
-        best_k = max(bdata["kernels"].items(), key=lambda kv: kv[1]["speedup"])
-        slide_specs.append(
-            {
-                "title": "Custom Triton kernels accelerate audio front-ends and APCG steps on GPU",
-                "image": f3_stem.with_suffix(".png"),
-                "takeaway": f"Measured on {bdata['gpu_name']}: up to {best_k[1]['speedup']:.2f}x speedup ({best_k[0]}) with max abs diff <= 5e-7.",
-                "notes": f"[40s] Real measured timings from {bench_json}. All four kernels maintain exact PyTorch CPU fallback.",
-                "source_file": "plots.py",
-                "source_line": 168,
-            }
-        )
-
-    # Slide 7: APCG calibration curve
-    apcg_json = _find_latest_batch("apcg-calibration", "summary.json")
-    if apcg_json and apcg_json.is_file():
-        adata = json.loads(apcg_json.read_text(encoding="utf-8"))
-        f4_stem = fig_dir / "fig4_apcg_calibration"
-        if _needs_rebuild(
-            f4_stem.with_suffix(".png"), [apcg_json, plots_py], force_figs
-        ):
-            plots.plot_apcg_calibration_curve(apcg_json, f4_stem)
-        tag = "[Simulated dry-run] " if adata.get("mock_mode") else ""
-        slide_specs.append(
-            {
-                "title": f"{tag}APCG restores accent retention γ ≈ 1.0 within the native safety gate",
-                "image": f4_stem.with_suffix(".png"),
-                "takeaway": f"Retention slope rises from γ={adata['headline_metrics']['baseline_gamma']:.2f} (α=0) to γ={adata['headline_metrics']['calibrated_gamma']:.2f} at α*={adata['headline_metrics']['calibrated_alpha']:.2f}.",
-                "notes": f"[50s] Source: {apcg_json}. mock_mode={adata.get('mock_mode')}.",
-                "source_file": "plots.py",
-                "source_line": 225,
-            }
-        )
-
-    # Slide 8: Counterfactual voice agent cascade EAR
-    agent_json = _find_latest_batch("agent-cascade", "summary.json")
-    if agent_json and agent_json.is_file():
-        agdata = json.loads(agent_json.read_text(encoding="utf-8"))
-        f5_stem = fig_dir / "fig5_agent_ear"
-        if _needs_rebuild(
-            f5_stem.with_suffix(".png"), [agent_json, plots_py], force_figs
-        ):
-            plots.plot_agent_ear_cascade(agent_json, f5_stem)
-        tag = "[Simulated dry-run] " if agdata.get("mock_mode") else ""
-        slide_specs.append(
-            {
-                "title": f"{tag}Phonological stress in tool slots amplifies ASR errors into agent failures",
-                "image": f5_stem.with_suffix(".png"),
-                "takeaway": f"Mean stress EAR={agdata['headline_metrics']['stress_mean_ear']:.2f}x vs control EAR={agdata['headline_metrics']['control_ear']:.2f}x across {agdata['total_trials']} trials.",
-                "notes": f"[50s] Source: {agent_json}. mock_mode={agdata.get('mock_mode')}.",
-                "source_file": "plots.py",
-                "source_line": 291,
-            }
-        )
+    tracker_deps = [plots_py] + ([gmu_json] if gmu_json else [])
+    slide_specs.append(
+        {
+            "title": "Research progress and next milestones",
+            "image": _ensure(
+                "s13_progress_tracker",
+                lambda stem: plots.draw_research_progress_tracker(gmu_json, stem),
+                tracker_deps,
+            ),
+            "takeaway": "Hasini's baseline and our Joshi first-language analysis are complete; live paired audio and TTS/ASR runs are next.",
+            "notes": "[35s] Plain research progress tracker.",
+            "source_file": "plots.py",
+            "source_line": 747,
+        }
+    )
 
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     prs.core_properties.keywords = "fs-skill:visuals:anjishnu-slides"
+
     figure_map: list[dict[str, object]] = []
     for slide_num, spec in enumerate(slide_specs, start=1):
+        _add_slide_to_pptx(prs, spec, slide_num)
         img_path: Path | None = spec["image"]  # type: ignore[assignment]
-        _add_slide_to_pptx(
-            prs,
-            title=str(spec["title"]),
-            image_path=img_path,
-            takeaway=str(spec["takeaway"]),
-            notes=str(spec["notes"]),
-            subtitle=str(spec.get("subtitle", "")),
-        )
         if img_path is not None:
             figure_map.append(
                 {
@@ -561,21 +438,24 @@ def build_deck(force_figs: bool = False) -> tuple[Path, Path]:
     out_pdf = SLIDES_DIR / "voice_update.pdf"
     out_figmap = SLIDES_DIR / "voice_update.figures.json"
 
-    tmp_pptx = out_pptx.with_suffix(".pptx.tmp")
+    tmp_pptx = SLIDES_DIR / f".voice_update.{os.getpid()}.tmp.pptx"
     prs.save(str(tmp_pptx))
     os.replace(tmp_pptx, out_pptx)
     _render_pdf_deck(slide_specs, out_pdf)
-    out_figmap.write_text(
+
+    tmp_map = SLIDES_DIR / f".voice_update.{os.getpid()}.tmp.json"
+    tmp_map.write_text(
         json.dumps({"version": 1, "figures": figure_map}, indent=2) + "\n",
         encoding="utf-8",
     )
+    os.replace(tmp_map, out_figmap)
     print(f"Built Sidenote deck ({len(slide_specs)} slides): {out_pptx} and {out_pdf}")
     return out_pptx, out_pdf
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Build Sidenote-ready Voice update deck."
+        description="Build Sidenote-ready Voice research deck."
     )
     parser.add_argument(
         "--force-figs",
