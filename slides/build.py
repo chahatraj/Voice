@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
 """Single Sidenote-ready builder for slides/voice_update.pptx and slides/voice_update.pdf.
 
-Modeled on darpa/slides/sauce_architecture:
-  - Plain, intuitive language understandable with zero extra background.
-  - Amazon Ember Display Light titles, soft rounded pastel cards, DARPA-style Model Cards,
-    Joshi et al. language grouping, speaker & word counts, and explicit RQ links.
-  - 4 clear sections:
-      1. Work done by Hasini so far (Slides 2-4)
-      2. Proposed research pipeline & 3 RQs (Slides 5-7)
-      3. Datasets, concrete examples, & open models (Slides 8-9)
-      4. Real results so far (Joshi L1 Model Card) & Proposed Scorecard / Tracker (Slides 10-13)
-  - Fast incremental rebuilds with atomic PNG/PDF writes so Sidenote never reads a partial file.
+Clean, minimal 14-slide story arc:
+  - Slide 1: Cover
+  - Part 1 — Hasini's Completed Study (Slides 2-5):
+      2. Hasini's 3 RQs
+      3. Experimental Setup (visual flow)
+      4. Results Table & Spread Plot (331 speakers, 4 systems)
+      5. Intuitive Error Analysis (real GMU missed words + odds ratios)
+  - Part 2 — Bigger Idea, Action Framework, Data & Models (Slides 6-9):
+      6. Bigger Idea: Controlled Accented Speech -> Downstream Actions
+      7. Action Framework: Clinical, Legal, Financial & Daily Life (32 tasks)
+      8. Datasets & Joshi Resource-Tier Visual Statistics
+      9. Open Local Models Stack
+  - Part 3 — Proposed RQs, Expected Patterns & Results (Slides 10-14):
+      10. Proposed 3 RQs & Core Hypotheses
+      11. RQ1: Expected Pattern vs. Observed Real GMU Results
+      12. RQ2: Expected Pattern — Accent Softening vs. Calibration
+      13. RQ3: Expected Pattern — Word Errors to Broken Actions
+      14. Results Summary & Live Experiment Status
 """
 
 from __future__ import annotations
@@ -42,7 +50,7 @@ import plots  # noqa: E402
 
 BODY_FONT, TITLE_FONT = plot_font.setup(size=12.0)
 INK_RGB = RGBColor(0x1F, 0x29, 0x37)
-MUTED_RGB = RGBColor(0x6B, 0x72, 0x80)
+MUTED_RGB = RGBColor(0x64, 0x74, 0x8B)
 GMU_LOGO = SLIDES_DIR / "assets" / "gmu_logo.png"
 
 
@@ -67,7 +75,7 @@ def _add_slide_to_pptx(
 
     if img_path is None:
         tb = slide.shapes.add_textbox(
-            Inches(0.85), Inches(1.85), Inches(9.5), Inches(1.9)
+            Inches(0.85), Inches(1.85), Inches(9.6), Inches(1.9)
         )
         tf = tb.text_frame
         tf.word_wrap = True
@@ -79,7 +87,7 @@ def _add_slide_to_pptx(
         p.font.color.rgb = INK_RGB
 
         sb = slide.shapes.add_textbox(
-            Inches(0.85), Inches(3.75), Inches(9.8), Inches(0.9)
+            Inches(0.85), Inches(3.80), Inches(9.8), Inches(0.85)
         )
         stf = sb.text_frame
         stf.word_wrap = True
@@ -87,11 +95,11 @@ def _add_slide_to_pptx(
         sp.text = str(spec.get("subtitle", ""))
         sp.alignment = PP_ALIGN.LEFT
         sp.font.name = BODY_FONT
-        sp.font.size = Pt(18)
+        sp.font.size = Pt(17.5)
         sp.font.color.rgb = MUTED_RGB
 
         ab = slide.shapes.add_textbox(
-            Inches(0.85), Inches(5.65), Inches(7.2), Inches(1.1)
+            Inches(0.85), Inches(5.65), Inches(7.5), Inches(1.1)
         )
         atf = ab.text_frame
         atf.word_wrap = True
@@ -109,7 +117,7 @@ def _add_slide_to_pptx(
             pic._element.nvPicPr.cNvPr.set("descr", "")
     else:
         tb = slide.shapes.add_textbox(
-            Inches(0.55), Inches(0.32), Inches(12.2), Inches(0.80)
+            Inches(0.55), Inches(0.32), Inches(12.2), Inches(0.75)
         )
         tf = tb.text_frame
         tf.word_wrap = True
@@ -121,7 +129,7 @@ def _add_slide_to_pptx(
         p.font.color.rgb = INK_RGB
 
         pic = slide.shapes.add_picture(
-            str(img_path), Inches(0.65), Inches(1.14), width=Inches(12.0)
+            str(img_path), Inches(0.65), Inches(1.15), width=Inches(12.0)
         )
         pic.name = img_path.stem
         pic._element.nvPicPr.cNvPr.set("descr", "")
@@ -129,7 +137,7 @@ def _add_slide_to_pptx(
         takeaway = str(spec.get("takeaway", ""))
         if takeaway:
             kb = slide.shapes.add_textbox(
-                Inches(0.75), Inches(6.60), Inches(11.8), Inches(0.55)
+                Inches(0.75), Inches(6.62), Inches(11.8), Inches(0.50)
             )
             ktf = kb.text_frame
             ktf.word_wrap = True
@@ -158,7 +166,7 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
     tmp_pdf = out_pdf.parent / f".{out_pdf.stem}.{os.getpid()}.tmp.pdf"
     with PdfPages(tmp_pdf) as pdf:
         meta = pdf.infodict()
-        meta["Title"] = "Testing Voice Assistants Across Accents with Controlled Speech"
+        meta["Title"] = "From Accent Bias to Broken Actions"
         meta["Keywords"] = "fs-skill:visuals:anjishnu-slides"
         meta["Creator"] = "voice/slides/build.py"
 
@@ -174,7 +182,7 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
                     str(spec["title"]),
                     ha="left",
                     va="top",
-                    fontsize=33,
+                    fontsize=34,
                     fontfamily=TITLE_FONT,
                     fontweight="light",
                     color="#1f2937",
@@ -187,7 +195,7 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
                     va="top",
                     fontsize=16,
                     fontfamily=BODY_FONT,
-                    color="#6b7280",
+                    color="#64748b",
                 )
                 fig.text(
                     0.065,
@@ -197,7 +205,7 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
                     va="top",
                     fontsize=14,
                     fontfamily=BODY_FONT,
-                    color="#6b7280",
+                    color="#64748b",
                     linespacing=1.4,
                 )
                 if GMU_LOGO.is_file():
@@ -211,7 +219,7 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
                     str(spec["title"]),
                     ha="center",
                     va="top",
-                    fontsize=21.0,
+                    fontsize=21.5,
                     fontfamily=TITLE_FONT,
                     fontweight="light",
                     color="#1f2937",
@@ -227,7 +235,7 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
                         takeaway,
                         ha="center",
                         va="bottom",
-                        fontsize=12.8,
+                        fontsize=13.0,
                         fontfamily=BODY_FONT,
                         color="#1f2937",
                     )
@@ -239,7 +247,7 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
                     va="bottom",
                     fontsize=10.5,
                     fontfamily=BODY_FONT,
-                    color="#6b7280",
+                    color="#64748b",
                 )
 
             pdf.savefig(fig, facecolor="white")
@@ -263,154 +271,157 @@ def build_deck(force_figs: bool = False) -> tuple[Path, Path]:
 
     slide_specs: list[dict[str, object]] = [
         {
-            "title": "Testing Voice Assistants Across\nAccents with Controlled Speech",
-            "subtitle": f"From Hasini's accent-bias study to controlled voice-agent testing  ·  Updated {updated_str}",
+            "title": "From Accent Bias to\nBroken Voice Actions",
+            "subtitle": f"Controlled speech evaluation across accents and real-world domains  ·  {updated_str}",
             "authors": "Hasini Jasthi (TJHSST)\nChahat Raj, Anjishnu Mukherjee, Ziwei Zhu\nGeorge Mason University",
             "image": None,
             "takeaway": "",
-            "notes": "[30s] Audience: Mentors, collaborators, and Hasini.",
+            "notes": "[30s] Cover slide.",
             "source_file": "build.py",
-            "source_line": 175,
+            "source_line": 230,
         },
-        # --- SECTION 1: WORK DONE BY HASINI SO FAR ---
+        # --- PART 1: HASINI'S COMPLETED STUDY ---
         {
-            "title": "Work so far: Hasini's 4-system model card (331 speakers, 22,839 words)",
-            "image": _ensure(
-                "s02_hasini_model_card", plots.draw_hasini_model_card, [plots_py]
-            ),
-            "takeaway": "Native speakers scored highest on all 4 systems; non-native accuracy varied by 10–21 points across countries.",
-            "notes": "[50s] Real numbers from overleaf/main.tex Table 1.1. Bordered pill highlights the single best system per row.",
+            "title": "Hasini's study: three starting research questions",
+            "image": _ensure("s02_hasini_rqs", plots.draw_hasini_rqs, [plots_py]),
+            "takeaway": "Completed study across 331 GMU speakers and 4 speech-to-text systems.",
+            "notes": "[35s] Start with Hasini's 3 core RQs before setup and results.",
             "source_file": "plots.py",
-            "source_line": 107,
+            "source_line": 115,
         },
         {
-            "title": 'Work so far: Errors cluster on ending consonant clusters and "th" sounds',
-            "image": _ensure(
-                "s03_hasini_findings", plots.draw_hasini_findings, [plots_py]
-            ),
-            "takeaway": "Specific missing L1 sounds explain word failures better than language resource class alone.",
-            "notes": "[45s] Real GEE and Joshi resource-class results from overleaf/main.tex.",
+            "title": "Hasini's experimental setup",
+            "image": _ensure("s03_hasini_setup", plots.draw_hasini_setup, [plots_py]),
+            "takeaway": "All 331 speakers read the same 69 words, isolating accent effects from content.",
+            "notes": "[40s] Clean visual flow of the paired GMU evaluation setup.",
             "source_file": "plots.py",
-            "source_line": 182,
+            "source_line": 170,
         },
         {
-            "title": "Why we need the next step: one reading passage cannot test voice assistants",
-            "image": _ensure("s04_why_next", plots.draw_why_go_further, [plots_py]),
-            "takeaway": "To test real voice-assistant commands across accents, we need full control over what each speaker says.",
-            "notes": "[35s] Bridges Hasini's completed study to our proposed research pipeline.",
-            "source_file": "plots.py",
-            "source_line": 236,
-        },
-        # --- SECTION 2: PROPOSED RESEARCH PIPELINE & 3 RQs ---
-        {
-            "title": "Our idea: generate accented speech for any voice command we want",
+            "title": "Hasini's results: native speakers lead on all 4 systems",
             "image": _ensure(
-                "s05_worked_pipeline", plots.draw_worked_pipeline, [plots_py]
-            ),
-            "takeaway": "Conditioning speech generation on real accented voices lets us test identical assistant commands across accents.",
-            "notes": "[50s] Concrete worked example mirroring sauce_architecture p.2.",
-            "source_file": "plots.py",
-            "source_line": 276,
-        },
-        {
-            "title": "The catch: default voice cloners quietly soften accents, hiding real errors",
-            "image": _ensure(
-                "s06_accent_softening",
-                plots.draw_accent_softening_and_check,
+                "s04_hasini_results",
+                plots.draw_hasini_results_table_and_plot,
                 [plots_py],
             ),
-            "takeaway": "We check and calibrate accent strength on real human recordings before generating downstream tasks.",
-            "notes": "[50s] Plain explanation of Accent Laundering and our Human-Paired Calibration fix.",
+            "takeaway": "Non-native accuracy drops 10-21 points across countries, and system rankings shift.",
+            "notes": "[50s] Real 4-system results table + native vs non-native spread plot.",
             "source_file": "plots.py",
-            "source_line": 333,
+            "source_line": 250,
         },
         {
-            "title": "Three research questions guiding this project",
-            "image": _ensure("s07_three_rqs", plots.draw_three_rqs, [plots_py]),
-            "takeaway": "RQ1 explains human disparities, RQ2 validates faithful accent synthesis, and RQ3 measures real voice-agent failures.",
-            "notes": "[40s] One clean slide with our three core research questions.",
-            "source_file": "plots.py",
-            "source_line": 382,
-        },
-        # --- SECTION 3: DATASETS, EXAMPLES, & OPEN MODELS ---
-        {
-            "title": "Datasets across Joshi tiers and concrete voice commands we test",
+            "title": "Where ASR breaks: real missed words from GMU speakers",
             "image": _ensure(
-                "s08_datasets_examples", plots.draw_datasets_and_examples, [plots_py]
+                "s05_hasini_errors", plots.draw_hasini_error_examples, [plots_py]
             ),
-            "takeaway": "Real human corpora anchor each accent; 24 structured tasks hold exact commands constant across all groups.",
-            "notes": "[45s] Shows GMU Archive, Svarah, IWSLT Radio and 4 concrete task categories.",
+            "takeaway": "Specific missing L1 sounds explain word failures better than broad region labels.",
+            "notes": "[50s] Real missed words from khmer7 plus GEE odds ratios from Hasini's paper.",
             "source_file": "plots.py",
-            "source_line": 428,
+            "source_line": 360,
         },
+        # --- PART 2: BIGGER IDEA, ACTION FRAMEWORK, DATA & MODELS ---
         {
-            "title": "Open local models across every stage of the pipeline",
-            "image": _ensure("s09_models_stack", plots.draw_models_stack, [plots_py]),
-            "takeaway": "Using open local models (NVIDIA Nemotron/Parakeet, F5-TTS, IndicF5, Whisper, Qwen3) keeps every result reproducible.",
-            "notes": "[45s] Clean 4-column model lineup covering TTS, voice/accent check, ASR, and voice agent.",
+            "title": "Bigger idea: controlled accented speech for real voice actions",
+            "image": _ensure(
+                "s06_bigger_idea", plots.draw_bigger_idea_pipeline, [plots_py]
+            ),
+            "takeaway": "Generating identical commands in any accent lets us trace word errors into broken actions.",
+            "notes": "[45s] Connects Hasini's findings to controlled generation and downstream action failure.",
             "source_file": "plots.py",
             "source_line": 465,
         },
+        {
+            "title": "Action framework: 4 real-world domains (32 structured tasks)",
+            "image": _ensure(
+                "s07_action_framework", plots.draw_action_framework, [plots_py]
+            ),
+            "takeaway": "Spans clinical (Kumar et al., 2025), legal, and financial tasks alongside daily-life browser actions.",
+            "notes": "[45s] Formulates our 32-task multi-domain benchmark across 4 sound stress types.",
+            "source_file": "plots.py",
+            "source_line": 506,
+        },
+        {
+            "title": "Datasets and Joshi resource-tier statistics",
+            "image": _ensure(
+                "s08_datasets_stats",
+                lambda stem: plots.draw_datasets_and_stats(gmu_json, stem),
+                [plots_py] + ([gmu_json] if gmu_json else []),
+            ),
+            "takeaway": "GMU anchors 27 L1s across Joshi tiers 0-5; Svarah and IWSLT expand small low-resource groups.",
+            "notes": "[45s] Visual speaker breakdown across Joshi tiers + human corpora summary.",
+            "source_file": "plots.py",
+            "source_line": 578,
+        },
+        {
+            "title": "Open local models across every stage",
+            "image": _ensure("s09_models_stack", plots.draw_models_stack, [plots_py]),
+            "takeaway": "Every generation, verification, ASR, and action stage runs locally with open models.",
+            "notes": "[35s] Clean 4-column model lineup.",
+            "source_file": "plots.py",
+            "source_line": 665,
+        },
+        # --- PART 3: PROPOSED RQs, EXPECTED PATTERNS & RESULTS ---
+        {
+            "title": "Proposed research: three RQs and hypotheses",
+            "image": _ensure("s10_proposed_rqs", plots.draw_proposed_rqs, [plots_py]),
+            "takeaway": "Each RQ pairs a clear expected-pattern curve with real empirical verification.",
+            "notes": "[40s] Clean overview of Proposed RQ1, RQ2, and RQ3.",
+            "source_file": "plots.py",
+            "source_line": 706,
+        },
     ]
 
-    # --- SECTION 4: REAL RESULTS (JOSHI MODEL CARD) & PROPOSED EVALUATION CARD ---
     if gmu_json and gmu_json.is_file():
         slide_specs.append(
             {
-                "title": "Results: First-language model card grouped by Joshi resource class",
+                "title": "RQ1: expected pattern vs. observed real GMU results",
                 "image": _ensure(
-                    "s10_l1_joshi_card",
-                    lambda stem: plots.draw_l1_joshi_model_card(gmu_json, stem),
+                    "s11_rq1_paradigm",
+                    lambda stem: plots.draw_rq1_paradigm_and_observed(gmu_json, stem),
                     [gmu_json, plots_py],
                 ),
-                "takeaway": "Accuracy varies by 11+ points across first languages even within higher-resource Joshi classes.",
-                "notes": f"[55s] Real GMU reanalysis ({gmu_json}) grouped by Joshi et al. (2020) classes 0-5.",
+                "takeaway": "Observed GMU data confirms RQ1: Thai (-10.9 pts) and Khmer (-11.2 pts) drop far below their Joshi tier.",
+                "notes": f"[55s] Expected pattern vs real observed L1 points from {gmu_json}.",
                 "source_file": "plots.py",
-                "source_line": 537,
+                "source_line": 747,
             }
         )
-        slide_specs.append(
+
+    slide_specs.extend(
+        [
             {
-                "title": "Results: Pakistan's single average hides 8 different first languages",
+                "title": "RQ2 expected pattern: accent softening vs. calibration",
                 "image": _ensure(
-                    "s11_pakistan_l1",
-                    lambda stem: plots.plot_pakistan_l1_decomposition(gmu_json, stem),
-                    [gmu_json, plots_py],
+                    "s12_rq2_paradigm", plots.draw_rq2_expected_pattern, [plots_py]
                 ),
-                "takeaway": "Separating Urdu, Punjabi, Pashto, and Sindhi shows why country averages mask minority language gaps.",
-                "notes": f"[40s] Real breakdown of Pakistan (n=33) from {gmu_json}.",
+                "takeaway": "We expect default cloning to hide half of real accent gaps, and calibration to restore the 1:1 line.",
+                "notes": "[45s] Paradigm figure for RQ2 (Expected Pattern, Live GPU Pending).",
                 "source_file": "plots.py",
-                "source_line": 635,
-            }
-        )
-
-    slide_specs.append(
-        {
-            "title": "Proposed evaluation model card: consistent tracking for RQ2 and RQ3",
-            "image": _ensure(
-                "s12_proposed_card", plots.draw_proposed_eval_model_card, [plots_py]
-            ),
-            "takeaway": "Every proposed speech generator and ASR model is evaluated on the same speakers, Joshi tiers, and 24 commands.",
-            "notes": "[45s] Consistent DARPA-style model card ready to receive live GPU results.",
-            "source_file": "plots.py",
-            "source_line": 686,
-        }
-    )
-
-    tracker_deps = [plots_py] + ([gmu_json] if gmu_json else [])
-    slide_specs.append(
-        {
-            "title": "Research progress and next milestones",
-            "image": _ensure(
-                "s13_progress_tracker",
-                lambda stem: plots.draw_research_progress_tracker(gmu_json, stem),
-                tracker_deps,
-            ),
-            "takeaway": "Hasini's baseline and our Joshi first-language analysis are complete; live paired audio and TTS/ASR runs are next.",
-            "notes": "[35s] Plain research progress tracker.",
-            "source_file": "plots.py",
-            "source_line": 747,
-        }
+                "source_line": 848,
+            },
+            {
+                "title": "RQ3 expected pattern: word errors to broken actions",
+                "image": _ensure(
+                    "s13_rq3_paradigm", plots.draw_rq3_expected_pattern, [plots_py]
+                ),
+                "takeaway": "We expect modest ASR errors on critical slots to trigger severe clinical, legal, and financial failures.",
+                "notes": "[45s] Paradigm figure for RQ3 (Expected Pattern, Live GPU Pending).",
+                "source_file": "plots.py",
+                "source_line": 926,
+            },
+            {
+                "title": "Results summary and live experiment status",
+                "image": _ensure(
+                    "s14_results_tracker",
+                    lambda stem: plots.draw_results_summary_tracker(gmu_json, stem),
+                    [plots_py] + ([gmu_json] if gmu_json else []),
+                ),
+                "takeaway": "Hasini's baseline and RQ1 are complete; live Hopper GPU runs will populate RQ2 and RQ3 next.",
+                "notes": "[35s] Clean summary table linking real completed results and pending GPU runs.",
+                "source_file": "plots.py",
+                "source_line": 997,
+            },
+        ]
     )
 
     prs = Presentation()

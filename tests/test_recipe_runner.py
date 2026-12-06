@@ -92,7 +92,7 @@ def test_end_to_end_mock_recipes_write_atomic_artifacts(tmp_path: Path) -> None:
         },
     )
     res_ag = run_recipe(cfg_ag, paths=paths, record_in_log=True)
-    assert res_ag["total_trials"] == 20 * 24  # 10 L1s x 2 speakers x 24 tasks
+    assert res_ag["total_trials"] == 20 * 32  # 10 L1s x 2 speakers x 32 tasks
     assert res_ag["headline_metrics"]["stress_mean_ear"] > 1.0
     cats = res_ag["by_stress_category"]
     ctrl_fail = cats["control"]["delta_task_fail_pp"]

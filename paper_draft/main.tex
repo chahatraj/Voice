@@ -61,7 +61,7 @@ We implement the combined guidance and Euler step in a single fused Triton CUDA 
 
 \subsection{Counterfactual Voice-Agent Cascade and EAR}
 
-Once a generator passes the fidelity gate, we synthesize 24 deterministic browser and tool-calling commands stratified into four equal categories: control commands, coda consonant clusters, dental fricatives, and acoustic minimal pairs. Each transcript is parsed into a structured tool call and scored for exact tool and argument execution. We measure the Error Amplification Ratio:
+Once a generator passes the fidelity gate, we synthesize 32 deterministic spoken tool-calling commands spanning four domains---clinical healthcare (motivated by clinical ASR bias; \citealp{kumar2025}), legal compliance, financial commerce, and daily-life browser/OS actions (8 tasks per domain)---balanced across four phonological stress categories: control commands, coda consonant clusters, dental fricatives, and acoustic minimal pairs. Each transcript is parsed into a structured tool call and scored for exact tool and argument execution. We measure the Error Amplification Ratio:
 \begin{equation}
 \mathrm{EAR}_{M, A}(L) = \frac{\Delta \mathrm{TaskFailRate}_{M, A}(L)}{\max(\Delta \mathrm{WER}_M(L), \varepsilon)}.
 \end{equation}
