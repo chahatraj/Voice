@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
 """Single Sidenote-ready builder for slides/voice_update.pptx and slides/voice_update.pdf.
 
-Clean, minimal 15-slide story arc:
+Airy, one-idea-per-slide 19-slide story arc (zero em-dashes, zero crowded slides):
   - Slide 1: Cover
-  - Part 1: Hasini's Completed Study (Slides 2-6):
+  - Part 1: Hasini's Completed Study (Slides 2-9):
       2. Hasini's 3 RQs
-      3. Experimental Setup (visual flow)
-      4. Q1 Result: Yes, native speakers lead on all 4 systems
-      5. Q2 Result: No, Joshi resource tier alone does not predict accuracy
-      6. Q3 Result: Ending clusters and "th" sounds drive word errors
-  - Part 2: Bigger Idea, Action Framework, Data & Models (Slides 7-10):
-      7. Bigger Idea: Controlled Accented Speech -> Downstream Actions
-      8. Action Framework: Clinical, Legal, Financial & Daily Life (32 tasks)
-      9. Datasets & Joshi Resource-Tier Visual Statistics
-      10. Open Local Models Stack
-  - Part 3: Proposed RQs, Expected Patterns & Results (Slides 11-15):
-      11. Proposed 3 RQs & Core Hypotheses
-      12. RQ1: Expected Pattern vs. Observed Real GMU Results
-      13. RQ2: Expected Pattern (Accent Softening vs. Calibration)
-      14. RQ3: Expected Pattern (Word Errors to Broken Actions)
-      15. Results Summary & Live Experiment Status
+      3. Experimental Setup
+      4. Q1 Result (Table): Mean accuracy across 4 systems
+      5. Q1 Result (Figure): Native vs. non-native spread across 4 systems
+      6. Q2 Result: High vs. low Joshi resource tiers show no gap
+      7. Q2 Follow-Up: High-resource Thai breaks the tier pattern
+      8. Q3 Example: Real missed words from GMU speakers
+      9. Q3 Statistics: Excess word-error odds by sound pattern
+  - Part 2: Bigger Idea, Action Framework, Data & Models (Slides 10-14):
+      10. Bigger Idea: Controlled Accented Speech -> Downstream Actions
+      11. Action Framework: 4 Real-World Domains (32 tasks)
+      12. Datasets: GMU Speakers by Joshi Resource Tier
+      13. Datasets: Human Speech Corpora & Action Benchmark
+      14. Open Local Models Across Every Stage
+  - Part 3: Proposed RQs, Expected Patterns & Results (Slides 15-19):
+      15. Proposed 3 RQs & Hypotheses
+      16. RQ1: Expected Pattern vs. Observed Real GMU Results
+      17. RQ2 Expected Pattern: Accent Softening vs. Calibration
+      18. RQ3 Expected Pattern: Word Errors to Broken Actions
+      19. Results Summary & Live Experiment Status
 """
 
 from __future__ import annotations
@@ -132,7 +136,7 @@ def _add_slide_to_pptx(
         p.font.color.rgb = INK_RGB
 
         pic = slide.shapes.add_picture(
-            str(img_path), Inches(0.65), Inches(1.15), width=Inches(12.0)
+            str(img_path), Inches(0.70), Inches(1.18), width=Inches(11.9)
         )
         pic.name = img_path.stem
         pic._element.nvPicPr.cNvPr.set("descr", "")
@@ -169,7 +173,7 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
     tmp_pdf = out_pdf.parent / f".{out_pdf.stem}.{os.getpid()}.tmp.pdf"
     with PdfPages(tmp_pdf) as pdf:
         meta = pdf.infodict()
-        meta["Title"] = "From Accent Bias to Broken Actions"
+        meta["Title"] = "From Accent Bias to Broken Voice Actions"
         meta["Keywords"] = "fs-skill:visuals:anjishnu-slides"
         meta["Creator"] = "voice/slides/build.py"
 
@@ -227,10 +231,8 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
                     fontweight=300,
                     color="#1f2937",
                 )
-                ax = fig.add_axes([0.04, 0.125, 0.92, 0.76])
+                ax = fig.add_axes([0.045, 0.130, 0.91, 0.75])
                 ax.axis("off")
-                if not img_path.is_file() and callable(spec.get("_draw")):
-                    spec["_draw"](img_path.with_suffix(""))  # type: ignore[operator]
                 ax.imshow(mpimg.imread(img_path))
                 takeaway = str(spec.get("takeaway", ""))
                 if takeaway:
@@ -283,14 +285,14 @@ def build_deck(force_figs: bool = False) -> tuple[Path, Path]:
             "takeaway": "",
             "notes": "[30s] Cover slide.",
             "source_file": "build.py",
-            "source_line": 230,
+            "source_line": 235,
         },
         # --- PART 1: HASINI'S COMPLETED STUDY ---
         {
             "title": "Hasini's study: three starting research questions",
             "image": _ensure("s02_hasini_rqs", plots.draw_hasini_rqs, [plots_py]),
             "takeaway": "Completed study across 331 GMU speakers and 4 speech-to-text systems.",
-            "notes": "[35s] Start with Hasini's 3 core RQs before setup and results.",
+            "notes": "[35s] Start with Hasini's 3 core RQs.",
             "source_file": "plots.py",
             "source_line": 115,
         },
@@ -298,91 +300,129 @@ def build_deck(force_figs: bool = False) -> tuple[Path, Path]:
             "title": "Hasini's experimental setup",
             "image": _ensure("s03_hasini_setup", plots.draw_hasini_setup, [plots_py]),
             "takeaway": "All 331 speakers read the same 69 words, isolating accent effects from content.",
-            "notes": "[40s] Clean visual flow of the paired GMU evaluation setup.",
+            "notes": "[35s] Clean visual flow of the paired GMU evaluation setup.",
             "source_file": "plots.py",
-            "source_line": 170,
+            "source_line": 160,
         },
         {
-            "title": "Q1 result: yes, native speakers lead on all 4 systems",
+            "title": "Q1 result (table): native speakers lead on all 4 systems",
             "image": _ensure(
-                "s04_hasini_results",
-                plots.draw_hasini_results_table_and_plot,
-                [plots_py],
+                "s04_hasini_q1_table", plots.draw_hasini_q1_table, [plots_py]
             ),
-            "takeaway": "Q1 answer: Yes. Native speakers lead by 2.9-10.1 pts on every system (p < 0.0001), with 10-21 pt country spread.",
-            "notes": "[50s] Direct answer to Hasini Q1: real 4-system results table + spread plot.",
+            "takeaway": "Q1 answer: Yes. Native speakers score highest on every system (2.9-10.1 pt median gap, p < 0.0001).",
+            "notes": "[40s] Real 4-system mean word accuracy table from overleaf/main.tex Table 1.1.",
             "source_file": "plots.py",
-            "source_line": 250,
+            "source_line": 195,
         },
         {
-            "title": "Q2 result: no, Joshi resource tier alone does not predict accuracy",
+            "title": "Q1 result (spread): non-native accuracy drops 10-21 points",
             "image": _ensure(
-                "s05_hasini_q2_joshi", plots.draw_hasini_q2_joshi, [plots_py]
+                "s05_hasini_q1_spread", plots.draw_hasini_q1_spread, [plots_py]
             ),
-            "takeaway": "Q2 answer: No overall gap (-1.4 pts, p = 0.28). A 3.9 pt gap appears only when high-resource Thai is set aside.",
-            "notes": "[45s] Direct answer to Hasini Q2 from Table 1.3 and Section 3.3 of overleaf/main.tex.",
+            "takeaway": "Q1 answer: Accuracy varies sharply across countries, and which group scores lowest shifts by system.",
+            "notes": "[40s] Visual spread plot of native vs non-native accuracy across Wispr, Apple, Meta, Vosk.",
             "source_file": "plots.py",
-            "source_line": 506,
+            "source_line": 258,
         },
         {
-            "title": 'Q3 result: ending clusters and "th" sounds drive word errors',
+            "title": "Q2 result: high vs. low Joshi tiers show no overall gap",
             "image": _ensure(
-                "s06_hasini_errors", plots.draw_hasini_error_examples, [plots_py]
+                "s06_hasini_q2_bars", plots.draw_hasini_q2_bars, [plots_py]
             ),
-            "takeaway": 'Q3 answer: Ending consonant clusters (2.01x) and "th" sounds (2.08x for Thai & Khmer) drive errors.',
-            "notes": "[50s] Direct answer to Hasini Q3: real missed words from khmer7 plus GEE odds ratios.",
+            "takeaway": "Q2 answer: No. Medians differ by 0 to 1.5 points across all 4 systems (none significant).",
+            "notes": "[35s] Direct answer to Hasini Q2 from Table 1.3 of overleaf/main.tex.",
             "source_file": "plots.py",
-            "source_line": 600,
+            "source_line": 308,
+        },
+        {
+            "title": "Q2 follow-up: high-resource Thai breaks the resource pattern",
+            "image": _ensure(
+                "s07_hasini_q2_thai", plots.draw_hasini_q2_thai_effect, [plots_py]
+            ),
+            "takeaway": "Setting high-resource Thai (Class 3) aside reveals a 3.9 pt resource gap (p = 0.001).",
+            "notes": "[40s] Pooled GEE check from Section 3.3 of overleaf/main.tex.",
+            "source_file": "plots.py",
+            "source_line": 343,
+        },
+        {
+            "title": "Q3 example: real missed words from GMU speakers",
+            "image": _ensure(
+                "s08_hasini_q3_examples", plots.draw_hasini_q3_examples, [plots_py]
+            ),
+            "takeaway": 'Q3 answer: Errors cluster on ending consonant clusters and "th" words, plus L1-specific phrases.',
+            "notes": "[45s] Real missed words from khmer7 and Nepali speakers in GMU Archive.",
+            "source_file": "plots.py",
+            "source_line": 398,
+        },
+        {
+            "title": "Q3 statistics: which English sounds carry excess error odds?",
+            "image": _ensure(
+                "s09_hasini_q3_odds", plots.draw_hasini_q3_odds_ratios, [plots_py]
+            ),
+            "takeaway": 'Missing L1 sounds drive 2.0x higher error odds on "th" words (Thai/Khmer) and ending clusters.',
+            "notes": "[40s] GEE odds ratios from Section 3.4 of overleaf/main.tex.",
+            "source_file": "plots.py",
+            "source_line": 456,
         },
         # --- PART 2: BIGGER IDEA, ACTION FRAMEWORK, DATA & MODELS ---
         {
             "title": "Bigger idea: controlled accented speech for real voice actions",
             "image": _ensure(
-                "s06_bigger_idea", plots.draw_bigger_idea_pipeline, [plots_py]
+                "s10_bigger_idea", plots.draw_bigger_idea_pipeline, [plots_py]
             ),
-            "takeaway": "Generating identical commands in any accent lets us trace word errors into broken actions.",
+            "takeaway": "Generating identical commands in any accent lets us trace word errors straight into broken actions.",
             "notes": "[45s] Connects Hasini's findings to controlled generation and downstream action failure.",
-            "source_file": "plots.py",
-            "source_line": 465,
-        },
-        {
-            "title": "Action framework: 4 real-world domains (32 structured tasks)",
-            "image": _ensure(
-                "s07_action_framework", plots.draw_action_framework, [plots_py]
-            ),
-            "takeaway": "Spans clinical (Kumar et al., 2025), legal, and financial tasks alongside daily-life browser actions.",
-            "notes": "[45s] Formulates our 32-task multi-domain benchmark across 4 sound stress types.",
             "source_file": "plots.py",
             "source_line": 506,
         },
         {
-            "title": "Datasets and Joshi resource-tier statistics",
+            "title": "Action framework: 4 real-world domains (32 structured tasks)",
             "image": _ensure(
-                "s08_datasets_stats",
-                lambda stem: plots.draw_datasets_and_stats(gmu_json, stem),
-                [plots_py] + ([gmu_json] if gmu_json else []),
+                "s11_action_framework", plots.draw_action_framework, [plots_py]
             ),
-            "takeaway": "GMU anchors 27 L1s across Joshi tiers 0-5; Svarah and IWSLT expand small low-resource groups.",
-            "notes": "[45s] Visual speaker breakdown across Joshi tiers + human corpora summary.",
+            "takeaway": "Spans clinical (Kumar et al., 2025), legal, and financial tasks alongside daily-life browser actions.",
+            "notes": "[45s] Formulates our 32-task multi-domain benchmark across 4 sound stress types.",
             "source_file": "plots.py",
-            "source_line": 578,
+            "source_line": 546,
         },
         {
-            "title": "Open local models across every stage",
-            "image": _ensure("s09_models_stack", plots.draw_models_stack, [plots_py]),
+            "title": "Datasets: GMU speakers across Joshi resource tiers",
+            "image": _ensure(
+                "s12_datasets_joshi",
+                lambda stem: plots.draw_datasets_joshi_bars(gmu_json, stem),
+                [plots_py] + ([gmu_json] if gmu_json else []),
+            ),
+            "takeaway": "GMU covers 27 L1s across Joshi tiers 0-5, with only 15 speakers (5%) in Class 0.",
+            "notes": "[35s] Visual speaker breakdown across Joshi resource classes.",
+            "source_file": "plots.py",
+            "source_line": 615,
+        },
+        {
+            "title": "Datasets: human speech corpora and 32-task benchmark",
+            "image": _ensure(
+                "s13_datasets_corpora", plots.draw_datasets_corpora_table, [plots_py]
+            ),
+            "takeaway": "Svarah and IWSLT Radio add held-out sentences and expand small Joshi 0-1 speaker groups.",
+            "notes": "[35s] Clean summary table of corpora and task suite.",
+            "source_file": "plots.py",
+            "source_line": 665,
+        },
+        {
+            "title": "Open local models across every pipeline stage",
+            "image": _ensure("s14_models_stack", plots.draw_models_stack, [plots_py]),
             "takeaway": "Every generation, verification, ASR, and action stage runs locally with open models.",
             "notes": "[35s] Clean 4-column model lineup.",
             "source_file": "plots.py",
-            "source_line": 665,
+            "source_line": 702,
         },
         # --- PART 3: PROPOSED RQs, EXPECTED PATTERNS & RESULTS ---
         {
             "title": "Proposed research: three RQs and hypotheses",
-            "image": _ensure("s10_proposed_rqs", plots.draw_proposed_rqs, [plots_py]),
+            "image": _ensure("s15_proposed_rqs", plots.draw_proposed_rqs, [plots_py]),
             "takeaway": "Each RQ pairs a clear expected-pattern curve with real empirical verification.",
             "notes": "[40s] Clean overview of Proposed RQ1, RQ2, and RQ3.",
             "source_file": "plots.py",
-            "source_line": 706,
+            "source_line": 738,
         },
     ]
 
@@ -391,14 +431,14 @@ def build_deck(force_figs: bool = False) -> tuple[Path, Path]:
             {
                 "title": "RQ1: expected pattern vs. observed real GMU results",
                 "image": _ensure(
-                    "s11_rq1_paradigm",
+                    "s16_rq1_paradigm",
                     lambda stem: plots.draw_rq1_paradigm_and_observed(gmu_json, stem),
                     [gmu_json, plots_py],
                 ),
                 "takeaway": "Observed GMU data confirms RQ1: Thai (-10.9 pts) and Khmer (-11.2 pts) drop far below their Joshi tier.",
-                "notes": f"[55s] Expected pattern vs real observed L1 points from {gmu_json}.",
+                "notes": f"[50s] Expected pattern vs real observed L1 points from {gmu_json}.",
                 "source_file": "plots.py",
-                "source_line": 747,
+                "source_line": 776,
             }
         )
 
@@ -407,34 +447,34 @@ def build_deck(force_figs: bool = False) -> tuple[Path, Path]:
             {
                 "title": "RQ2 expected pattern: accent softening vs. calibration",
                 "image": _ensure(
-                    "s12_rq2_paradigm", plots.draw_rq2_expected_pattern, [plots_py]
+                    "s17_rq2_paradigm", plots.draw_rq2_expected_pattern, [plots_py]
                 ),
                 "takeaway": "We expect default cloning to hide half of real accent gaps, and calibration to restore the 1:1 line.",
                 "notes": "[45s] Paradigm figure for RQ2 (Expected Pattern, Live GPU Pending).",
                 "source_file": "plots.py",
-                "source_line": 848,
+                "source_line": 874,
             },
             {
                 "title": "RQ3 expected pattern: word errors to broken actions",
                 "image": _ensure(
-                    "s13_rq3_paradigm", plots.draw_rq3_expected_pattern, [plots_py]
+                    "s18_rq3_paradigm", plots.draw_rq3_expected_pattern, [plots_py]
                 ),
                 "takeaway": "We expect modest ASR errors on critical slots to trigger severe clinical, legal, and financial failures.",
                 "notes": "[45s] Paradigm figure for RQ3 (Expected Pattern, Live GPU Pending).",
                 "source_file": "plots.py",
-                "source_line": 926,
+                "source_line": 962,
             },
             {
                 "title": "Results summary and live experiment status",
                 "image": _ensure(
-                    "s14_results_tracker",
+                    "s19_results_tracker",
                     lambda stem: plots.draw_results_summary_tracker(gmu_json, stem),
                     [plots_py] + ([gmu_json] if gmu_json else []),
                 ),
                 "takeaway": "Hasini's baseline and RQ1 are complete; live Hopper GPU runs will populate RQ2 and RQ3 next.",
                 "notes": "[35s] Clean summary table linking real completed results and pending GPU runs.",
                 "source_file": "plots.py",
-                "source_line": 997,
+                "source_line": 1036,
             },
         ]
     )
