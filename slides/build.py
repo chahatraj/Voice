@@ -1,30 +1,32 @@
 #!/usr/bin/env python3
 """Single Sidenote-ready builder for slides/voice_update.pptx and slides/voice_update.pdf.
 
-Clean, minimal 14-slide story arc:
+Clean, minimal 15-slide story arc:
   - Slide 1: Cover
-  - Part 1 — Hasini's Completed Study (Slides 2-5):
+  - Part 1: Hasini's Completed Study (Slides 2-6):
       2. Hasini's 3 RQs
       3. Experimental Setup (visual flow)
-      4. Results Table & Spread Plot (331 speakers, 4 systems)
-      5. Intuitive Error Analysis (real GMU missed words + odds ratios)
-  - Part 2 — Bigger Idea, Action Framework, Data & Models (Slides 6-9):
-      6. Bigger Idea: Controlled Accented Speech -> Downstream Actions
-      7. Action Framework: Clinical, Legal, Financial & Daily Life (32 tasks)
-      8. Datasets & Joshi Resource-Tier Visual Statistics
-      9. Open Local Models Stack
-  - Part 3 — Proposed RQs, Expected Patterns & Results (Slides 10-14):
-      10. Proposed 3 RQs & Core Hypotheses
-      11. RQ1: Expected Pattern vs. Observed Real GMU Results
-      12. RQ2: Expected Pattern — Accent Softening vs. Calibration
-      13. RQ3: Expected Pattern — Word Errors to Broken Actions
-      14. Results Summary & Live Experiment Status
+      4. Q1 Result: Yes, native speakers lead on all 4 systems
+      5. Q2 Result: No, Joshi resource tier alone does not predict accuracy
+      6. Q3 Result: Ending clusters and "th" sounds drive word errors
+  - Part 2: Bigger Idea, Action Framework, Data & Models (Slides 7-10):
+      7. Bigger Idea: Controlled Accented Speech -> Downstream Actions
+      8. Action Framework: Clinical, Legal, Financial & Daily Life (32 tasks)
+      9. Datasets & Joshi Resource-Tier Visual Statistics
+      10. Open Local Models Stack
+  - Part 3: Proposed RQs, Expected Patterns & Results (Slides 11-15):
+      11. Proposed 3 RQs & Core Hypotheses
+      12. RQ1: Expected Pattern vs. Observed Real GMU Results
+      13. RQ2: Expected Pattern (Accent Softening vs. Calibration)
+      14. RQ3: Expected Pattern (Word Errors to Broken Actions)
+      15. Results Summary & Live Experiment Status
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import sys
 from datetime import datetime, timezone
@@ -33,6 +35,7 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 import matplotlib.image as mpimg  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
@@ -184,7 +187,7 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
                     va="top",
                     fontsize=34,
                     fontfamily=TITLE_FONT,
-                    fontweight="light",
+                    fontweight=300,
                     color="#1f2937",
                 )
                 fig.text(
@@ -221,11 +224,13 @@ def _render_pdf_deck(slide_specs: list[dict[str, object]], out_pdf: Path) -> Non
                     va="top",
                     fontsize=21.5,
                     fontfamily=TITLE_FONT,
-                    fontweight="light",
+                    fontweight=300,
                     color="#1f2937",
                 )
                 ax = fig.add_axes([0.04, 0.125, 0.92, 0.76])
                 ax.axis("off")
+                if not img_path.is_file() and callable(spec.get("_draw")):
+                    spec["_draw"](img_path.with_suffix(""))  # type: ignore[operator]
                 ax.imshow(mpimg.imread(img_path))
                 takeaway = str(spec.get("takeaway", ""))
                 if takeaway:
@@ -298,26 +303,36 @@ def build_deck(force_figs: bool = False) -> tuple[Path, Path]:
             "source_line": 170,
         },
         {
-            "title": "Hasini's results: native speakers lead on all 4 systems",
+            "title": "Q1 result: yes, native speakers lead on all 4 systems",
             "image": _ensure(
                 "s04_hasini_results",
                 plots.draw_hasini_results_table_and_plot,
                 [plots_py],
             ),
-            "takeaway": "Non-native accuracy drops 10-21 points across countries, and system rankings shift.",
-            "notes": "[50s] Real 4-system results table + native vs non-native spread plot.",
+            "takeaway": "Q1 answer: Yes. Native speakers lead by 2.9-10.1 pts on every system (p < 0.0001), with 10-21 pt country spread.",
+            "notes": "[50s] Direct answer to Hasini Q1: real 4-system results table + spread plot.",
             "source_file": "plots.py",
             "source_line": 250,
         },
         {
-            "title": "Where ASR breaks: real missed words from GMU speakers",
+            "title": "Q2 result: no, Joshi resource tier alone does not predict accuracy",
             "image": _ensure(
-                "s05_hasini_errors", plots.draw_hasini_error_examples, [plots_py]
+                "s05_hasini_q2_joshi", plots.draw_hasini_q2_joshi, [plots_py]
             ),
-            "takeaway": "Specific missing L1 sounds explain word failures better than broad region labels.",
-            "notes": "[50s] Real missed words from khmer7 plus GEE odds ratios from Hasini's paper.",
+            "takeaway": "Q2 answer: No overall gap (-1.4 pts, p = 0.28). A 3.9 pt gap appears only when high-resource Thai is set aside.",
+            "notes": "[45s] Direct answer to Hasini Q2 from Table 1.3 and Section 3.3 of overleaf/main.tex.",
             "source_file": "plots.py",
-            "source_line": 360,
+            "source_line": 506,
+        },
+        {
+            "title": 'Q3 result: ending clusters and "th" sounds drive word errors',
+            "image": _ensure(
+                "s06_hasini_errors", plots.draw_hasini_error_examples, [plots_py]
+            ),
+            "takeaway": 'Q3 answer: Ending consonant clusters (2.01x) and "th" sounds (2.08x for Thai & Khmer) drive errors.',
+            "notes": "[50s] Direct answer to Hasini Q3: real missed words from khmer7 plus GEE odds ratios.",
+            "source_file": "plots.py",
+            "source_line": 600,
         },
         # --- PART 2: BIGGER IDEA, ACTION FRAMEWORK, DATA & MODELS ---
         {

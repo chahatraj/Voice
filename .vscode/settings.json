@@ -2,7 +2,7 @@
   "pdfComments.buildRules": [
     {
       "pdf": "^slides/voice_update\\.pdf$",
-      "watch": "slides/{*.py,Makefile,*.sh,justfile,*.json,*.csv,*.md,assets/**,figures/**,data/**}",
+      "watch": "slides/{*.py,Makefile,*.sh,justfile,*.csv,*.md,assets/**,data/**}",
       "command": "cd \"slides\" && bash build_fast.sh"
     }
   ]
