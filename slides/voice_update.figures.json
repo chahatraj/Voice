@@ -13,91 +13,119 @@
       "name": "s03_hasini_setup",
       "file": "figures/s03_hasini_setup.png",
       "source": "plots.py",
-      "line": 170
+      "line": 160
     },
     {
       "slide": 4,
-      "name": "s04_hasini_results",
-      "file": "figures/s04_hasini_results.png",
+      "name": "s04_hasini_q1_table",
+      "file": "figures/s04_hasini_q1_table.png",
       "source": "plots.py",
-      "line": 250
+      "line": 195
     },
     {
       "slide": 5,
-      "name": "s05_hasini_q2_joshi",
-      "file": "figures/s05_hasini_q2_joshi.png",
+      "name": "s05_hasini_q1_spread",
+      "file": "figures/s05_hasini_q1_spread.png",
       "source": "plots.py",
-      "line": 506
+      "line": 258
     },
     {
       "slide": 6,
-      "name": "s06_hasini_errors",
-      "file": "figures/s06_hasini_errors.png",
+      "name": "s06_hasini_q2_bars",
+      "file": "figures/s06_hasini_q2_bars.png",
       "source": "plots.py",
-      "line": 600
+      "line": 308
     },
     {
       "slide": 7,
-      "name": "s06_bigger_idea",
-      "file": "figures/s06_bigger_idea.png",
+      "name": "s07_hasini_q2_thai",
+      "file": "figures/s07_hasini_q2_thai.png",
       "source": "plots.py",
-      "line": 465
+      "line": 343
     },
     {
       "slide": 8,
-      "name": "s07_action_framework",
-      "file": "figures/s07_action_framework.png",
+      "name": "s08_hasini_q3_examples",
+      "file": "figures/s08_hasini_q3_examples.png",
+      "source": "plots.py",
+      "line": 398
+    },
+    {
+      "slide": 9,
+      "name": "s09_hasini_q3_odds",
+      "file": "figures/s09_hasini_q3_odds.png",
+      "source": "plots.py",
+      "line": 456
+    },
+    {
+      "slide": 10,
+      "name": "s10_bigger_idea",
+      "file": "figures/s10_bigger_idea.png",
       "source": "plots.py",
       "line": 506
     },
     {
-      "slide": 9,
-      "name": "s08_datasets_stats",
-      "file": "figures/s08_datasets_stats.png",
+      "slide": 11,
+      "name": "s11_action_framework",
+      "file": "figures/s11_action_framework.png",
       "source": "plots.py",
-      "line": 578
+      "line": 546
     },
     {
-      "slide": 10,
-      "name": "s09_models_stack",
-      "file": "figures/s09_models_stack.png",
+      "slide": 12,
+      "name": "s12_datasets_joshi",
+      "file": "figures/s12_datasets_joshi.png",
+      "source": "plots.py",
+      "line": 615
+    },
+    {
+      "slide": 13,
+      "name": "s13_datasets_corpora",
+      "file": "figures/s13_datasets_corpora.png",
       "source": "plots.py",
       "line": 665
     },
     {
-      "slide": 11,
-      "name": "s10_proposed_rqs",
-      "file": "figures/s10_proposed_rqs.png",
-      "source": "plots.py",
-      "line": 706
-    },
-    {
-      "slide": 12,
-      "name": "s11_rq1_paradigm",
-      "file": "figures/s11_rq1_paradigm.png",
-      "source": "plots.py",
-      "line": 747
-    },
-    {
-      "slide": 13,
-      "name": "s12_rq2_paradigm",
-      "file": "figures/s12_rq2_paradigm.png",
-      "source": "plots.py",
-      "line": 848
-    },
-    {
       "slide": 14,
-      "name": "s13_rq3_paradigm",
-      "file": "figures/s13_rq3_paradigm.png",
+      "name": "s14_models_stack",
+      "file": "figures/s14_models_stack.png",
       "source": "plots.py",
-      "line": 926
+      "line": 702
     },
     {
       "slide": 15,
-      "name": "s14_results_tracker",
-      "file": "figures/s14_results_tracker.png",
+      "name": "s15_proposed_rqs",
+      "file": "figures/s15_proposed_rqs.png",
       "source": "plots.py",
-      "line": 997
+      "line": 738
+    },
+    {
+      "slide": 16,
+      "name": "s16_rq1_paradigm",
+      "file": "figures/s16_rq1_paradigm.png",
+      "source": "plots.py",
+      "line": 776
+    },
+    {
+      "slide": 17,
+      "name": "s17_rq2_paradigm",
+      "file": "figures/s17_rq2_paradigm.png",
+      "source": "plots.py",
+      "line": 874
+    },
+    {
+      "slide": 18,
+      "name": "s18_rq3_paradigm",
+      "file": "figures/s18_rq3_paradigm.png",
+      "source": "plots.py",
+      "line": 962
+    },
+    {
+      "slide": 19,
+      "name": "s19_results_tracker",
+      "file": "figures/s19_results_tracker.png",
+      "source": "plots.py",
+      "line": 1036
     }
   ]
 }
