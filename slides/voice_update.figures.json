@@ -24,69 +24,76 @@
     },
     {
       "slide": 5,
-      "name": "s05_hasini_errors",
-      "file": "figures/s05_hasini_errors.png",
+      "name": "s05_hasini_q2_joshi",
+      "file": "figures/s05_hasini_q2_joshi.png",
       "source": "plots.py",
-      "line": 360
+      "line": 506
     },
     {
       "slide": 6,
+      "name": "s06_hasini_errors",
+      "file": "figures/s06_hasini_errors.png",
+      "source": "plots.py",
+      "line": 600
+    },
+    {
+      "slide": 7,
       "name": "s06_bigger_idea",
       "file": "figures/s06_bigger_idea.png",
       "source": "plots.py",
       "line": 465
     },
     {
-      "slide": 7,
+      "slide": 8,
       "name": "s07_action_framework",
       "file": "figures/s07_action_framework.png",
       "source": "plots.py",
       "line": 506
     },
     {
-      "slide": 8,
+      "slide": 9,
       "name": "s08_datasets_stats",
       "file": "figures/s08_datasets_stats.png",
       "source": "plots.py",
       "line": 578
     },
     {
-      "slide": 9,
+      "slide": 10,
       "name": "s09_models_stack",
       "file": "figures/s09_models_stack.png",
       "source": "plots.py",
       "line": 665
     },
     {
-      "slide": 10,
+      "slide": 11,
       "name": "s10_proposed_rqs",
       "file": "figures/s10_proposed_rqs.png",
       "source": "plots.py",
       "line": 706
     },
     {
-      "slide": 11,
+      "slide": 12,
       "name": "s11_rq1_paradigm",
       "file": "figures/s11_rq1_paradigm.png",
       "source": "plots.py",
       "line": 747
     },
     {
-      "slide": 12,
+      "slide": 13,
       "name": "s12_rq2_paradigm",
       "file": "figures/s12_rq2_paradigm.png",
       "source": "plots.py",
       "line": 848
     },
     {
-      "slide": 13,
+      "slide": 14,
       "name": "s13_rq3_paradigm",
       "file": "figures/s13_rq3_paradigm.png",
       "source": "plots.py",
       "line": 926
     },
     {
-      "slide": 14,
+      "slide": 15,
       "name": "s14_results_tracker",
       "file": "figures/s14_results_tracker.png",
       "source": "plots.py",

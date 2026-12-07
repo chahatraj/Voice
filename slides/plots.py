@@ -285,10 +285,10 @@ def draw_hasini_results_table_and_plot(out_stem: Path) -> tuple[Path, Path]:
     ax_t.text(
         0.10,
         4.78,
-        "Results Table  (Mean Word Accuracy %)",
-        fontsize=12.5,
+        "Q1 Answer: Yes, native leads on all 4 systems  (Mean Accuracy %)",
+        fontsize=11.8,
         fontweight="bold",
-        color=INK,
+        color=BLUE,
     )
 
     col_x = [2.45, 3.65, 4.85, 6.05, 7.15]
@@ -502,6 +502,165 @@ def draw_hasini_results_table_and_plot(out_stem: Path) -> tuple[Path, Path]:
     return save_both_atomic(fig, out_stem)
 
 
+def draw_hasini_q2_joshi(out_stem: Path) -> tuple[Path, Path]:
+    """Slide 5: Clear visual answer to Hasini's Q2 (Joshi resource tier vs. Thai outlier)."""
+    plot_font.setup(size=11.5)
+    fig, (ax_l, ax_r) = plt.subplots(
+        1, 2, figsize=(12.4, 4.8), gridspec_kw={"width_ratios": [1.15, 1.0]}
+    )
+    fig.subplots_adjust(wspace=0.26)
+
+    # --- Left panel: High vs. Low Resource Medians across 4 systems (Hasini Table 1.3) ---
+    _clean_axes(ax_l)
+    ax_l.grid(axis="y", visible=False)
+    ax_l.grid(axis="x", color=RULE_LIGHT, linewidth=0.7, alpha=0.8)
+
+    systems = ["Wispr", "Apple", "Meta", "Vosk"]
+    high_med = np.array([97.1, 95.7, 89.9, 75.4])
+    low_med = np.array([97.1, 94.2, 89.9, 75.4])
+    y = np.arange(len(systems))
+    bar_h = 0.32
+
+    ax_l.barh(
+        y - bar_h / 2,
+        high_med,
+        height=bar_h,
+        color=BLUE,
+        label="High-resource (Joshi 3-5, n=117)",
+        zorder=3,
+    )
+    ax_l.barh(
+        y + bar_h / 2,
+        low_med,
+        height=bar_h,
+        color=MUTED,
+        alpha=0.75,
+        label="Low-resource (Joshi 0-2, n=120)",
+        zorder=3,
+    )
+
+    for yi, hv, lv in zip(y, high_med, low_med):
+        ax_l.text(
+            hv + 0.9,
+            yi - bar_h / 2,
+            f"{hv:.1f}%",
+            va="center",
+            fontsize=10.2,
+            fontweight="bold",
+            color=BLUE,
+        )
+        ax_l.text(
+            lv + 0.9,
+            yi + bar_h / 2,
+            f"{lv:.1f}%",
+            va="center",
+            fontsize=10.2,
+            color=INK,
+        )
+
+    ax_l.set_yticks(y)
+    ax_l.set_yticklabels(systems, fontsize=12.0, fontweight="bold")
+    ax_l.invert_yaxis()
+    ax_l.set_xlim(60, 108)
+    ax_l.set_ylim(4.65, -0.55)
+    ax_l.set_xlabel("Median Word Accuracy (%)", fontsize=11.2)
+    ax_l.set_title(
+        "A. High vs. Low Resource (All n.s.)",
+        fontsize=12.5,
+        fontweight="bold",
+        color=INK,
+        pad=10,
+        loc="left",
+    )
+    ax_l.legend(
+        loc="lower right",
+        frameon=True,
+        facecolor="white",
+        edgecolor=RULE_LIGHT,
+        fontsize=9.8,
+    )
+
+    # --- Right panel: Pooled GEE gap with vs. without Thai (Hasini Section 3.3) ---
+    _clean_axes(ax_r)
+    ax_r.grid(axis="y", visible=False)
+    ax_r.grid(axis="x", color=RULE_LIGHT, linewidth=0.7, alpha=0.8)
+
+    conds = [
+        "All 26 L1s\n(main test)",
+        "Excluding Thai\n(exploratory)",
+        "Thai coded\nlow-resource",
+    ]
+    gaps = np.array([-1.4, -3.9, -5.3])
+    err_lo = np.array([2.6, 2.4, 2.2])  # 95% CIs from Hasini Section 3.3
+    err_hi = np.array([2.6, 2.4, 2.2])
+    cols = [MUTED, BLUE, RED]
+    p_labs = [
+        "-1.4 pts  (p = 0.28, n.s.)",
+        "-3.9 pts  (p = 0.001)",
+        "-5.3 pts  (p < 0.0001)",
+    ]
+
+    yr = np.arange(len(conds))
+    ax_r.axvline(0.0, color=INK, linestyle="--", lw=1.2)
+    ax_r.errorbar(
+        gaps,
+        yr,
+        xerr=[err_lo, err_hi],
+        fmt="none",
+        ecolor=INK,
+        elinewidth=1.7,
+        capsize=4.5,
+        zorder=3,
+    )
+    ax_r.scatter(gaps, yr, s=110, c=cols, edgecolors=INK, linewidths=0.8, zorder=4)
+
+    for yi, g, plab, col in zip(yr, gaps, p_labs, cols):
+        tx = g - 1.1 if yi == 0 else g
+        ax_r.text(
+            tx,
+            yi - 0.30,
+            plab,
+            ha="center",
+            va="bottom",
+            fontsize=10.6,
+            fontweight="bold" if col != MUTED else "normal",
+            color=col if col != MUTED else INK,
+        )
+
+    ax_r.text(
+        0.04,
+        0.06,
+        "Why no overall gap?\nThai is high-resource (Class 3)\nyet scored near the bottom.",
+        transform=ax_r.transAxes,
+        fontsize=10.2,
+        color=RED,
+        fontweight="bold",
+        bbox={
+            "boxstyle": "round,pad=0.35",
+            "facecolor": RED_TINT,
+            "edgecolor": RED,
+            "linewidth": 0.9,
+        },
+    )
+
+    ax_r.set_yticks(yr)
+    ax_r.set_yticklabels(conds, fontsize=11.0, fontweight="bold")
+    ax_r.invert_yaxis()
+    ax_r.set_xlim(-8.8, 2.2)
+    ax_r.set_ylim(2.75, -0.65)
+    ax_r.set_xlabel("Pooled Low vs. High-Resource Gap (pts, 95% CI)", fontsize=11.0)
+    ax_r.set_title(
+        "B. Why? High-Resource Thai Outlier",
+        fontsize=12.5,
+        fontweight="bold",
+        color=RED,
+        pad=10,
+        loc="left",
+    )
+
+    return save_both_atomic(fig, out_stem)
+
+
 def draw_hasini_error_examples(out_stem: Path) -> tuple[Path, Path]:
     """Slide 5: Real missed-word passage example (top, centered full width) + clean odds-ratio plot (bottom)."""
     plot_font.setup(size=12.0)
@@ -516,7 +675,7 @@ def draw_hasini_error_examples(out_stem: Path) -> tuple[Path, Path]:
     ax_ex.text(
         0.10,
         2.18,
-        "Real example — GMU speaker khmer7 (73.9% accuracy): missed words in red",
+        "Real example (GMU speaker khmer7, 73.9% accuracy): missed words in red",
         fontsize=12.4,
         fontweight="bold",
         color=INK,
@@ -601,9 +760,9 @@ def draw_hasini_error_examples(out_stem: Path) -> tuple[Path, Path]:
     ax_or.grid(axis="x", color=RULE_LIGHT, linewidth=0.7, alpha=0.8)
 
     labels = [
-        '"th" words — Thai & Khmer vs. other L1s',
-        "Ending clusters — Non-native vs. Native",
-        '"s" + consonant start — Non-native vs. Native',
+        '"th" words (Thai & Khmer vs. other L1s)',
+        "Ending clusters (Non-native vs. Native)",
+        '"s" + consonant start (Non-native vs. Native)',
     ]
     ors = np.array([2.08, 2.01, 0.93])
     lo = np.array([1.53, 1.30, 0.80])
@@ -1042,7 +1201,7 @@ def draw_proposed_rqs(out_stem: Path) -> tuple[Path, Path]:
         (
             2.04,
             "RQ 2",
-            "Do open voice cloners soften accents — and can we calibrate them?",
+            "Do open voice cloners soften accents, and can we calibrate them?",
             "Hypothesis: Default cloning flattens real accent gaps (slope < 1); human-paired calibration restores 1:1 fidelity.",
         ),
         (
@@ -1083,7 +1242,7 @@ def draw_proposed_rqs(out_stem: Path) -> tuple[Path, Path]:
 
 
 def draw_rq1_paradigm_and_observed(gmu_json: Path, out_stem: Path) -> tuple[Path, Path]:
-    """Slide 11: appx_paradigm_empirical style — A. Expected Pattern vs B. Observed Real GMU L1s."""
+    """Slide 12: appx_paradigm_empirical style (A. Expected Pattern vs B. Observed Real GMU L1s)."""
     plot_font.setup(size=11.5)
     data = json.loads(gmu_json.read_text(encoding="utf-8"))
 
@@ -1255,7 +1414,7 @@ def draw_rq1_paradigm_and_observed(gmu_json: Path, out_stem: Path) -> tuple[Path
 
 
 def draw_rq2_expected_pattern(out_stem: Path) -> tuple[Path, Path]:
-    """Slide 12: appx_paradigm_empirical style — RQ2 Expected Pattern (Accent Softening vs Calibration)."""
+    """Slide 13: appx_paradigm_empirical style (RQ2 Expected Pattern: Accent Softening vs Calibration)."""
     plot_font.setup(size=11.5)
     fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(12.4, 4.9), sharey=True)
     fig.subplots_adjust(wspace=0.14)
@@ -1446,7 +1605,7 @@ def draw_rq2_expected_pattern(out_stem: Path) -> tuple[Path, Path]:
 
 
 def draw_rq3_expected_pattern(out_stem: Path) -> tuple[Path, Path]:
-    """Slide 13: appx_paradigm_empirical style — RQ3 Expected Pattern (Word Errors -> Broken Actions)."""
+    """Slide 14: appx_paradigm_empirical style (RQ3 Expected Pattern: Word Errors to Broken Actions)."""
     plot_font.setup(size=11.5)
     fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(12.4, 4.9), sharey=True)
     fig.subplots_adjust(wspace=0.14)
