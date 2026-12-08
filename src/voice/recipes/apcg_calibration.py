@@ -39,7 +39,7 @@ def run_apcg_calibration(ctx: RecipeContext) -> dict[str, Any]:
         speaker_ids=[s.speaker_id for s in speakers],
         l1_languages=[s.l1_language for s in speakers],
         is_native_flags=[s.is_native for s in speakers],
-        audio_paths=[Path(s.audio_path or f"{s.speaker_id}.wav") for s in speakers],
+        audio_paths=[Path(s.heldout_audio or f"{s.speaker_id}.wav") for s in speakers],
         reference_texts=[s.target_text for s in speakers],
         source_kind="human",
     )
