@@ -109,7 +109,12 @@ pytest
 All Triton GPU kernels automatically fall back to exact PyTorch equivalents when CUDA/Triton is unavailable (`voice.kernels.HAS_TRITON == False`).
 
 ### Google Colab
-Open any notebook in `notebooks/` directly in Google Colab:
+Hasini's meeting notebooks are in `notebooks/meetings/`; each has an "Open in Colab" badge, saves
+to `MyDrive/voice_project/`, and is safe to re-run. Start with
+[`m01_build_paired_dataset.ipynb`](https://colab.research.google.com/github/chahatraj/Voice/blob/main/notebooks/meetings/m01_build_paired_dataset.ipynb).
+The plan for later meetings is in [docs/HASINI_MEETINGS.md](docs/HASINI_MEETINGS.md).
+
+Earlier walkthroughs (background reading; 02 and 03 run in simulated mock mode):
 - `01_l1_accent_disparity_reanalysis.ipynb`
 - `02_accent_laundering_and_apcg_demo.ipynb`
 - `03_spoken_voice_agent_cascade.ipynb`

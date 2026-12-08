@@ -19,6 +19,8 @@ class SpeakerSample:
         joshi_class: Joshi et al. (2020) language resource class (0-5, or -1 if unknown).
         is_native: True for US/UK/AU/CA/NZ native English baseline speakers.
         audio_path: Path to full source audio file (or None for metadata-only records).
+        ref_audio_path: Reference clip (reads ``ref_text``); the voice cloner listens to this.
+        target_audio_path: Held-out human clip (reads ``target_text``); scored against clones.
         ref_text: Transcript of the conditioning reference segment.
         target_text: Ground-truth transcript of the held-out evaluation segment.
         ref_duration_s: Duration of reference audio in seconds.
@@ -34,6 +36,8 @@ class SpeakerSample:
     joshi_class: int
     is_native: bool
     audio_path: str | None = None
+    ref_audio_path: str | None = None
+    target_audio_path: str | None = None
     ref_text: str = ""
     target_text: str = ""
     ref_duration_s: float = 0.0
@@ -42,6 +46,16 @@ class SpeakerSample:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+    @property
+    def prompt_audio(self) -> str | None:
+        """Audio the TTS conditions on: the reference clip, else the full recording."""
+        return self.ref_audio_path or self.audio_path
+
+    @property
+    def heldout_audio(self) -> str | None:
+        """Human audio scored against ``target_text``: the held-out clip, else the recording."""
+        return self.target_audio_path or self.audio_path
 
 
 @dataclass(frozen=True)

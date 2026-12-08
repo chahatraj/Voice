@@ -199,8 +199,14 @@ def load_local_audio_directory(
             profile = canonicalize_l1(
                 row["l1_language"], country=row.get("country", "")
             )
-            audio_rel = row["audio_path"]
-            audio_abs = (root / audio_rel).resolve()
+            if row.get("qc_flag") not in (None, "", "ok"):
+                continue  # only clips that passed the build checks (see gmu_build)
+
+            def _abs(key: str) -> str | None:
+                rel = (row.get(key) or "").strip()
+                return str((root / rel).resolve()) if rel else None
+
+            audio_abs = _abs("audio_path") or _abs("full_audio_path")
             samples.append(
                 SpeakerSample(
                     speaker_id=row["speaker_id"].strip(),
@@ -210,7 +216,9 @@ def load_local_audio_directory(
                     language_family=profile.family,
                     joshi_class=profile.joshi_class,
                     is_native=profile.is_native_english,
-                    audio_path=str(audio_abs),
+                    audio_path=audio_abs,
+                    ref_audio_path=_abs("ref_audio_path"),
+                    target_audio_path=_abs("target_audio_path"),
                     ref_text=row.get("ref_text", STELLA_REF_TEXT),
                     target_text=row.get("target_text", STELLA_TARGET_TEXT),
                 )

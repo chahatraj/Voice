@@ -29,7 +29,7 @@ A modular, Triton-accelerated research library, recipe framework, Sidenote-ready
 | `experiments/` | Marin-style append-only open research log (`LOG.md`, `BEST.md`, `TARGET_TABLE.md`, `runs.jsonl`, `report.html`, `batches/`). |
 | `slides/` | Sidenote-ready Sophie-Wang / Anjishnu update deck (`build.py`, `build_fast.sh`, `plots.py`, `voice_update.pdf`, `voice_update.pptx`, `voice_update.figures.json`). |
 | `paper_draft/` | Git-tracked ACL ARR LaTeX draft synced locally to `OVERLEAF_2` (`paper/`, ignored by Git) via `scripts/sync_paper.sh`. Hasini's `overleaf/` stays separate and untouched. |
-| `notebooks/` | 3 Colab-ready educational walkthrough notebooks for Hasini. |
+| `notebooks/` | `meetings/`: one Colab notebook per meeting for Hasini (plan in [docs/HASINI_MEETINGS.md](docs/HASINI_MEETINGS.md)). `01-03`: earlier walkthroughs (02 and 03 run in mock mode). |
 | `scripts/` | Thin entrypoints: `run_recipe.py`, `bench_kernels.py`, `submit_slurm.sh`, `render_research_log.py`, `sync_paper.sh`. |
 | `tests/` | Unit, CUDA Triton parity, statistical, and end-to-end offline recipe tests. |
 | `docs/` | Full 2025–2026 literature/novelty audit and research plan. |

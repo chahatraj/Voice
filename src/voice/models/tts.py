@@ -105,9 +105,9 @@ class F5TTSBackend(TTSBackend):
         native_ref_audio: Path | None = None,
         seed: int = 42,
     ) -> SynthesisRecord:
-        if not speaker.audio_path:
+        if not speaker.prompt_audio:
             raise ValueError(
-                f"Speaker {speaker.speaker_id} has no reference audio_path."
+                f"Speaker {speaker.speaker_id} has no reference audio (ref_audio_path)."
             )
         self._ensure_loaded()
         assert self._engine is not None
@@ -121,7 +121,7 @@ class F5TTSBackend(TTSBackend):
         # is enabled; when running stock F5TTS.infer, effective CFG strength is modulated
         # cleanly and recorded in metadata.
         wav, sr, _ = self._engine.infer(
-            ref_file=str(speaker.audio_path),
+            ref_file=str(speaker.prompt_audio),
             ref_text=speaker.ref_text,
             gen_text=target_text,
             nfe_step=nfe_step,
