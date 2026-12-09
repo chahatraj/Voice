@@ -28,7 +28,7 @@ dependencies = [
     "python-pptx>=1.0",
     "datasets>=3.0",
     "huggingface-hub>=0.26",
-    "transformers>=4.48",
+    "transformers>=4.56",
     "accelerate>=1.0",
     "safetensors>=0.4",
     "einops>=0.8",
@@ -49,6 +49,7 @@ speech = [
     "faster-whisper>=1.1",
     "f5-tts>=1.1",
     "vocos>=0.1",
+    "speechbrain>=1.0",
 ]
 nemo = [
     "nemo-toolkit[asr]>=2.1",
